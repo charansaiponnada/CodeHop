@@ -1,0 +1,238 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidTrackId(trackId) {
+      return trackId is string && trackId.size() >= 1 && trackId.size() <= 32 &&
+             trackId in ['dsa', 'python', 'kotlin', 'javascript', 'typescript', 'java', 'cpp', 'go', 'swift'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             isValidTrackId(data.activeTrackId) &&
+             data.goalType is string && data.goalType.size() <= 32 &&
+             data.goalType in ['FIRST_PRINCIPLES', 'DSA_INTERVIEW', 'NEW_LANGUAGE', 'DAILY_GYM'] &&
+             data.dailyMinutes is int && data.dailyMinutes >= 3 && data.dailyMinutes <= 60 &&
+             data.preferredMode is string && data.preferredMode.size() <= 32 &&
+             data.preferredMode in ['RECOMMENDED', 'FOCUS_SPRINT', 'PATH', 'BLITZ'] &&
+             data.onboardingDone is bool &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.gems is int && data.gems >= 0 && data.gems <= 1000000 &&
+             data.hearts is int && data.hearts >= 0 && data.hearts <= 5 &&
+             data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+             data.streakFreezes is int && data.streakFreezes >= 0 && data.streakFreezes <= 20 &&
+             data.lastActiveDayKey is string && data.lastActiveDayKey.size() <= 16 &&
+             data.focusMinutesTotal is int && data.focusMinutesTotal >= 0 && data.focusMinutesTotal <= 1000000 &&
+             data.blitzBestScore is int && data.blitzBestScore >= 0 && data.blitzBestScore <= 1000000 &&
+             data.lessonsCompletedTotal is int && data.lessonsCompletedTotal >= 0 && data.lessonsCompletedTotal <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLessonProgress(data) {
+      return isValidTrackId(data.trackId) &&
+             data.unitIndex is int && data.unitIndex >= 0 && data.unitIndex <= 50 &&
+             data.lessonIndex is int && data.lessonIndex >= 0 && data.lessonIndex <= 50 &&
+             data.completedCount is int && data.completedCount >= 1 && data.completedCount <= 10000 &&
+             data.bestAccuracy is int && data.bestAccuracy >= 0 && data.bestAccuracy <= 100 &&
+             data.crownLevel is int && data.crownLevel >= 0 && data.crownLevel <= 3 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTopicMastery(data) {
+      return isValidTrackId(data.trackId) &&
+             data.topicName is string && data.topicName.size() >= 1 && data.topicName.size() <= 80 &&
+             data.principlePillar is string && data.principlePillar.size() >= 1 && data.principlePillar.size() <= 40 &&
+             data.easeFactor is number && data.easeFactor >= 1.3 && data.easeFactor <= 3.5 &&
+             data.intervalDays is int && data.intervalDays >= 0 && data.intervalDays <= 3650 &&
+             data.repetitions is int && data.repetitions >= 0 && data.repetitions <= 10000 &&
+             data.masteryScore is int && data.masteryScore >= 0 && data.masteryScore <= 100 &&
+             data.mistakeCount is int && data.mistakeCount >= 0 && data.mistakeCount <= 10000 &&
+             data.nextReviewEpochMs is int && data.nextReviewEpochMs >= 0 && data.nextReviewEpochMs <= 9999999999999 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMistakeEntry(data) {
+      return isValidTrackId(data.trackId) &&
+             data.lessonId is string && data.lessonId.size() >= 1 && data.lessonId.size() <= 64 &&
+             data.topicId is string && data.topicId.size() >= 1 && data.topicId.size() <= 64 &&
+             data.missCount is int && data.missCount >= 1 && data.missCount <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'activeTrackId', 'goalType', 'dailyMinutes',
+                         'preferredMode', 'onboardingDone', 'xp', 'gems', 'hearts', 'streakDays',
+                         'streakFreezes', 'lastActiveDayKey', 'focusMinutesTotal', 'blitzBestScore',
+                         'lessonsCompletedTotal', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'activeTrackId', 'goalType', 'dailyMinutes',
+                         'preferredMode', 'onboardingDone', 'xp', 'gems', 'hearts', 'streakDays',
+                         'streakFreezes', 'lastActiveDayKey', 'focusMinutesTotal', 'blitzBestScore',
+                         'lessonsCompletedTotal', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Onboarding & Personalization settings
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'activeTrackId', 'goalType', 'dailyMinutes',
+                           'preferredMode', 'onboardingDone', 'updatedAt'
+                         ]) ||
+                         // Action 2: Track switch
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'activeTrackId', 'updatedAt'
+                         ]) ||
+                         // Action 3: Lesson / Focus / Blitz / Heart / Streak progression update
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'xp', 'gems', 'hearts', 'streakDays', 'streakFreezes',
+                           'lastActiveDayKey', 'focusMinutesTotal', 'blitzBestScore',
+                           'lessonsCompletedTotal', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /lessonProgress/{lessonId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(lessonId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(lessonId) &&
+                         incoming().keys().hasAll([
+                           'trackId', 'unitIndex', 'lessonIndex', 'completedCount',
+                           'bestAccuracy', 'crownLevel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'trackId', 'unitIndex', 'lessonIndex', 'completedCount',
+                           'bestAccuracy', 'crownLevel', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLessonProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(lessonId) &&
+                         isValidLessonProgress(incoming()) &&
+                         incoming().trackId == existing().trackId &&
+                         incoming().unitIndex == existing().unitIndex &&
+                         incoming().lessonIndex == existing().lessonIndex &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'completedCount', 'bestAccuracy', 'crownLevel', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(lessonId);
+      }
+
+      match /topicMastery/{topicId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(topicId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(topicId) &&
+                         incoming().keys().hasAll([
+                           'trackId', 'topicName', 'principlePillar', 'easeFactor',
+                           'intervalDays', 'repetitions', 'masteryScore', 'mistakeCount',
+                           'nextReviewEpochMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'trackId', 'topicName', 'principlePillar', 'easeFactor',
+                           'intervalDays', 'repetitions', 'masteryScore', 'mistakeCount',
+                           'nextReviewEpochMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTopicMastery(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(topicId) &&
+                         isValidTopicMastery(incoming()) &&
+                         incoming().trackId == existing().trackId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'topicName', 'principlePillar', 'easeFactor', 'intervalDays',
+                           'repetitions', 'masteryScore', 'mistakeCount',
+                           'nextReviewEpochMs', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(topicId);
+      }
+
+      match /mistakeVault/{exerciseId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(exerciseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(exerciseId) &&
+                         incoming().keys().hasAll([
+                           'trackId', 'lessonId', 'topicId', 'missCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'trackId', 'lessonId', 'topicId', 'missCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMistakeEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(exerciseId) &&
+                         isValidMistakeEntry(incoming()) &&
+                         incoming().trackId == existing().trackId &&
+                         incoming().lessonId == existing().lessonId &&
+                         incoming().topicId == existing().topicId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'missCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(exerciseId);
+      }
+    }
+  }
+}

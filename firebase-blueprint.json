@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile, personalization preferences, XP, streaks, hearts, and focus totals.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Learner display name (1 to 60 characters)."
+        },
+        "activeTrackId": {
+          "type": "string",
+          "description": "Currently selected learning track identifier."
+        },
+        "goalType": {
+          "type": "string",
+          "enum": ["FIRST_PRINCIPLES", "DSA_INTERVIEW", "NEW_LANGUAGE", "DAILY_GYM"],
+          "description": "Learner primary goal chosen during personalization."
+        },
+        "dailyMinutes": {
+          "type": "integer",
+          "description": "Daily focus commitment in minutes (3 to 60)."
+        },
+        "preferredMode": {
+          "type": "string",
+          "enum": ["RECOMMENDED", "FOCUS_SPRINT", "PATH", "BLITZ"],
+          "description": "Preferred default study mode."
+        },
+        "onboardingDone": {
+          "type": "boolean",
+          "description": "Whether initial personalization onboarding is finished."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Cumulative experience points."
+        },
+        "gems": {
+          "type": "integer",
+          "description": "Earned arcade gems for streak freezes."
+        },
+        "hearts": {
+          "type": "integer",
+          "description": "Current hearts count (0 to 5)."
+        },
+        "streakDays": {
+          "type": "integer",
+          "description": "Active consecutive daily streak count."
+        },
+        "streakFreezes": {
+          "type": "integer",
+          "description": "Owned streak freeze shields."
+        },
+        "lastActiveDayKey": {
+          "type": "string",
+          "description": "UTC date key YYYY-MM-DD of last completed activity."
+        },
+        "focusMinutesTotal": {
+          "type": "integer",
+          "description": "Cumulative minutes completed in Focus Sprint mode."
+        },
+        "blitzBestScore": {
+          "type": "integer",
+          "description": "Personal best Timed Blitz score."
+        },
+        "lessonsCompletedTotal": {
+          "type": "integer",
+          "description": "Total completed micro-lessons across all tracks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "activeTrackId",
+        "goalType",
+        "dailyMinutes",
+        "preferredMode",
+        "onboardingDone",
+        "xp",
+        "gems",
+        "hearts",
+        "streakDays",
+        "streakFreezes",
+        "lastActiveDayKey",
+        "focusMinutesTotal",
+        "blitzBestScore",
+        "lessonsCompletedTotal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Completion and mastery crown record for a single stepping-stone lesson.",
+      "type": "object",
+      "properties": {
+        "trackId": {
+          "type": "string",
+          "description": "Track ID that owns this lesson."
+        },
+        "unitIndex": {
+          "type": "integer",
+          "description": "Zero-based unit index within the track."
+        },
+        "lessonIndex": {
+          "type": "integer",
+          "description": "Zero-based lesson index within the unit."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Number of times this lesson was completed."
+        },
+        "bestAccuracy": {
+          "type": "integer",
+          "description": "Best accuracy percentage (0 to 100)."
+        },
+        "crownLevel": {
+          "type": "integer",
+          "description": "Mastery crown tier (0 to 3)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "trackId",
+        "unitIndex",
+        "lessonIndex",
+        "completedCount",
+        "bestAccuracy",
+        "crownLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TopicMastery": {
+      "title": "TopicMastery",
+      "description": "Deterministic SM-2 spaced repetition state for an atomic coding concept.",
+      "type": "object",
+      "properties": {
+        "trackId": {
+          "type": "string",
+          "description": "Track ID that owns this concept."
+        },
+        "topicName": {
+          "type": "string",
+          "description": "Human-readable topic title."
+        },
+        "principlePillar": {
+          "type": "string",
+          "description": "First-principles engineering pillar tag."
+        },
+        "easeFactor": {
+          "type": "number",
+          "description": "SM-2 ease factor between 1.3 and 3.5."
+        },
+        "intervalDays": {
+          "type": "integer",
+          "description": "SM-2 review interval in days."
+        },
+        "repetitions": {
+          "type": "integer",
+          "description": "Consecutive successful recall count."
+        },
+        "masteryScore": {
+          "type": "integer",
+          "description": "Current mastery score (0 to 100)."
+        },
+        "mistakeCount": {
+          "type": "integer",
+          "description": "Total historical mistakes on this concept."
+        },
+        "nextReviewEpochMs": {
+          "type": "integer",
+          "description": "Epoch milliseconds when next SM-2 review is due."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "trackId",
+        "topicName",
+        "principlePillar",
+        "easeFactor",
+        "intervalDays",
+        "repetitions",
+        "masteryScore",
+        "mistakeCount",
+        "nextReviewEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MistakeEntry": {
+      "title": "MistakeEntry",
+      "description": "Active mistake vault record queued for targeted review drills.",
+      "type": "object",
+      "properties": {
+        "trackId": {
+          "type": "string",
+          "description": "Track ID for the missed exercise."
+        },
+        "lessonId": {
+          "type": "string",
+          "description": "Lesson ID containing the missed exercise."
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Topic ID linked to the missed exercise."
+        },
+        "missCount": {
+          "type": "integer",
+          "description": "How many times this exercise was missed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "trackId",
+        "lessonId",
+        "topicId",
+        "missCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated learner profile, personalization, XP, hearts, and streak state."
+    },
+    "/users/{userId}/lessonProgress/{lessonId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Per-lesson completion counts, accuracy, and mastery crowns."
+    },
+    "/users/{userId}/topicMastery/{topicId}": {
+      "schema": { "$ref": "#/entities/TopicMastery" },
+      "description": "SM-2 spaced repetition intervals, ease factors, and first-principles mastery."
+    },
+    "/users/{userId}/mistakeVault/{exerciseId}": {
+      "schema": { "$ref": "#/entities/MistakeEntry" },
+      "description": "Exercises missed by the learner, cleared once answered correctly in review."
+    }
+  }
+}

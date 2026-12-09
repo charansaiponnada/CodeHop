@@ -1,0 +1,6 @@
+{
+  "name": "CodeHop",
+  "description": "AI-free Duolingo-style Android app for mastering DSA and 8 programming languages with SM-2 spaced repetition, Focus Sprints, Code Builder, Bug Hunter, and Timed Blitz.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
