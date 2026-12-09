@@ -70,6 +70,7 @@ import com.example.ui.screens.ActiveFocusSprintScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.FocusHubScreen
 import com.example.ui.screens.FocusScope
+import com.example.ui.screens.GroundUpLabScreen
 import com.example.ui.screens.HomePathScreen
 import com.example.ui.screens.LessonMode
 import com.example.ui.screens.LessonRunnerScreen
@@ -126,6 +127,8 @@ private sealed interface ActiveOverlay {
         val durationSeconds: Int,
         val trackFilterId: String?
     ) : ActiveOverlay
+
+    data object MachineLab : ActiveOverlay
 }
 
 @Composable
@@ -330,6 +333,17 @@ private fun CodeHopSessionApp(
                     return
                 }
 
+                ActiveOverlay.MachineLab -> {
+                    GroundUpLabScreen(
+                        onExit = { activeOverlay = ActiveOverlay.None },
+                        onClaimTraceXp = { xp, simTitle ->
+                            vm.claimTraceXp(xp, simTitle)
+                            activeOverlay = ActiveOverlay.None
+                        }
+                    )
+                    return
+                }
+
                 ActiveOverlay.None -> Unit
             }
 
@@ -475,6 +489,7 @@ private fun CodeHopSessionApp(
                                         )
                                     },
                                     onLaunchRecommendation = launchRecommended,
+                                    onOpenMachineLab = { activeOverlay = ActiveOverlay.MachineLab },
                                     onOpenFocusSprint = { currentTab = MainTab.FOCUS },
                                     onOpenTimedBlitz = {
                                         activeOverlay = ActiveOverlay.BlitzSession(
@@ -496,6 +511,7 @@ private fun CodeHopSessionApp(
 
                                 MainTab.PRACTICE -> PracticeHubScreen(
                                     data = data,
+                                    onOpenMachineLab = { activeOverlay = ActiveOverlay.MachineLab },
                                     onStartBlitz = { secs, allTracks ->
                                         activeOverlay = ActiveOverlay.BlitzSession(
                                             durationSeconds = secs,

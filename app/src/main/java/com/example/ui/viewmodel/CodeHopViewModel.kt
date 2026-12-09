@@ -252,6 +252,33 @@ class CodeHopViewModel(
         }
     }
 
+    fun claimTraceXp(xp: Long, simTitle: String) {
+        val current = (dashboardState.value as? UiState.Success)?.data ?: return
+        viewModelScope.launch {
+            val profile = current.profile
+            val todayKey = repository.currentUtcDayKey()
+            val newStreak = computeUpdatedStreak(profile.streakDays, profile.lastActiveDayKey, todayKey)
+            val safeXp = xp.coerceIn(5L, 100L)
+
+            val res = repository.updateProfileStats(
+                xp = profile.xp + safeXp,
+                gems = profile.gems + 10L,
+                hearts = profile.hearts,
+                streakDays = newStreak,
+                streakFreezes = profile.streakFreezes,
+                lastActiveDayKey = todayKey,
+                focusMinutesTotal = profile.focusMinutesTotal,
+                blitzBestScore = profile.blitzBestScore,
+                lessonsCompletedTotal = profile.lessonsCompletedTotal
+            )
+            if (res.isSuccess) {
+                _transientMessage.value = "+$safeXp XP · Traced $simTitle from first principles!"
+            } else {
+                _transientMessage.value = res.exceptionOrNull()?.localizedMessage ?: "Could not save trace XP."
+            }
+        }
+    }
+
     fun buyStreakFreeze() {
         val current = (dashboardState.value as? UiState.Success)?.data ?: return
         val profile = current.profile

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
@@ -79,6 +80,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun PracticeHubScreen(
     data: CodeHopDashboardData,
+    onOpenMachineLab: () -> Unit,
     onStartBlitz: (durationSeconds: Int, allTracks: Boolean) -> Unit,
     onStartMistakeRepair: () -> Unit,
     onStartTopicReview: (topicId: String, topicName: String) -> Unit
@@ -106,10 +108,69 @@ fun PracticeHubScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Deterministic SM-2 spaced repetition, Mistake Vault repair, and high-combo Timed Blitz.",
+                    text = "Ground-Up Machine Lab, deterministic SM-2 spaced repetition, Mistake Vault, and Timed Blitz.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            // 0. Ground-Up Machine Lab Launcher Card
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(2.dp, VioletPrimary),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Memory,
+                                    contentDescription = "Ground-Up Machine Lab",
+                                    tint = VioletPrimary,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Ground-Up Machine Lab",
+                                    style = MaterialTheme.typography.headlineSmall
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = VioletPrimary.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = "5 TRACERS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = VioletPrimary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Step frame-by-frame through Contiguous RAM, Binary Search Halving, Call Stacks, Event Loop Microtasks, and Sliding Windows.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Tactile3DButton(
+                            text = "OPEN MACHINE LAB",
+                            icon = Icons.Default.Memory,
+                            containerColor = VioletPrimary,
+                            shadowColor = VioletShadow,
+                            onClick = onOpenMachineLab,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "practice_open_machine_lab_btn"
+                        )
+                    }
+                }
             }
 
             // 1. Timed Blitz Arcade Card

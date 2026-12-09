@@ -27,11 +27,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -78,6 +81,7 @@ import com.example.ui.theme.EmeraldShadow
 import com.example.ui.theme.FocusTeal
 import com.example.ui.theme.FocusTealShadow
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SuccessMint
 import com.example.ui.theme.SunburstYellow
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.theme.VioletShadow
@@ -90,6 +94,7 @@ fun HomePathScreen(
     onSwitchTrack: (String) -> Unit,
     onStartLesson: (LessonNode) -> Unit,
     onLaunchRecommendation: () -> Unit,
+    onOpenMachineLab: () -> Unit,
     onOpenFocusSprint: () -> Unit,
     onOpenTimedBlitz: () -> Unit,
     onOpenAdaptiveReview: () -> Unit,
@@ -229,6 +234,16 @@ fun HomePathScreen(
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             item {
                                 ModeQuickChip(
+                                    title = "Machine Lab",
+                                    subtitle = "Trace RAM & Stack",
+                                    icon = Icons.Default.Memory,
+                                    accent = VioletPrimary,
+                                    onClick = onOpenMachineLab,
+                                    testTag = "quick_mode_machine_lab"
+                                )
+                            }
+                            item {
+                                ModeQuickChip(
                                     title = "Focus Sprint",
                                     subtitle = "Zero-clutter Zen",
                                     icon = Icons.Default.SelfImprovement,
@@ -252,13 +267,23 @@ fun HomePathScreen(
                                     title = "SM-2 Repair",
                                     subtitle = "${data.mistakes.size} Vault · Radar",
                                     icon = Icons.Default.Psychology,
-                                    accent = VioletPrimary,
+                                    accent = CobaltPrimary,
                                     onClick = onOpenAdaptiveReview,
                                     testTag = "quick_mode_sm2"
                                 )
                             }
                         }
                     }
+                }
+
+                // 2b. Daily First-Principles Quests Card
+                item(key = "daily_quests_card") {
+                    DailyQuestsCard(
+                        lessonsCompleted = data.profile.lessonsCompletedTotal,
+                        focusMinutes = data.profile.focusMinutesTotal,
+                        xpTotal = data.profile.xp,
+                        blitzBest = data.profile.blitzBestScore
+                    )
                 }
 
                 // 3. Winding Duolingo-Style Skill Path Units
@@ -763,5 +788,102 @@ private fun ModeQuickChip(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DailyQuestsCard(
+    lessonsCompleted: Long,
+    focusMinutes: Long,
+    xpTotal: Long,
+    blitzBest: Long
+) {
+    val q1Done = lessonsCompleted >= 1L
+    val q2Done = focusMinutes >= 3L
+    val q3Done = blitzBest > 0L || xpTotal >= 25L
+    val completedCount = listOf(q1Done, q2Done, q3Done).count { it }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("daily_quests_card"),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "FIRST-PRINCIPLES QUESTS",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = EmeraldPrimary
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (completedCount == 3) SuccessMint.copy(alpha = 0.16f)
+                    else CobaltPrimary.copy(alpha = 0.14f)
+                ) {
+                    Text(
+                        text = "$completedCount / 3 DONE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (completedCount == 3) SuccessMint else CobaltPrimary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            QuestRowItem(
+                label = "Master 1 First-Principles Lesson",
+                progressText = if (q1Done) "Done" else "0/1",
+                done = q1Done
+            )
+            Spacer(Modifier.height(6.dp))
+            QuestRowItem(
+                label = "Deep-Work Focus Sprint (3+ min)",
+                progressText = "${focusMinutes.coerceAtMost(3L)}/3m",
+                done = q2Done
+            )
+            Spacer(Modifier.height(6.dp))
+            QuestRowItem(
+                label = "Trace in Machine Lab or Run Blitz",
+                progressText = if (q3Done) "Done" else "0/1",
+                done = q3Done
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuestRowItem(
+    label: String,
+    progressText: String,
+    done: Boolean
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(
+            imageVector = if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+            contentDescription = if (done) "Quest completed" else "Quest pending",
+            tint = if (done) SuccessMint else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = progressText,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (done) SuccessMint else CobaltPrimary
+        )
     }
 }

@@ -52,19 +52,26 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Verified
 import com.example.R
 import com.example.domain.Exercise
 import com.example.domain.LessonNode
+import com.example.domain.PrinciplePillar
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.theme.AmberGold
+import com.example.ui.theme.AmberShadow
 import com.example.ui.theme.CobaltPrimary
 import com.example.ui.theme.CoralError
 import com.example.ui.theme.CoralShadow
 import com.example.ui.theme.CoralSoft
-import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.EmeraldPrimary
-import com.example.ui.theme.EmeraldShadow
-import com.example.ui.theme.EmeraldSoft
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SuccessMint
+import com.example.ui.theme.SuccessMintDark
+import com.example.ui.theme.SuccessMintShadow
+import com.example.ui.theme.SuccessMintSoft
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.viewmodel.ExerciseOutcome
 
@@ -106,13 +113,17 @@ fun LessonRunnerScreen(
     var interactionState by remember { mutableStateOf(ExerciseInteractionState()) }
     var feedbackState by remember { mutableStateOf<Boolean?>(null) } // null = answering, true = right, false = wrong
     var cardStartTime by remember(currentIndex) { mutableLongStateOf(System.currentTimeMillis()) }
+    var certainMode by remember(currentIndex) { mutableStateOf(false) }
+    var showMentalHint by remember(currentIndex) { mutableStateOf(false) }
+    var calibratedBonusXp by remember { mutableLongStateOf(0L) }
+    var lastWasCertain by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
 
     val currentExercise = queue.getOrNull(currentIndex)
 
     if (finished || currentExercise == null) {
         val accuracy = ((firstTryCorrect * 100) / totalInitial).coerceIn(0, 100)
-        val earnedXp = (30L + firstTryCorrect * 10L + if (accuracy == 100) 20L else 0L)
+        val earnedXp = (30L + firstTryCorrect * 10L + calibratedBonusXp + if (accuracy == 100) 20L else 0L)
         val earnedGems = if (mode == LessonMode.HEART_RESCUE) 5L else 15L
 
         LessonVictoryView(
@@ -231,12 +242,68 @@ fun LessonRunnerScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
-                Text(
-                    text = title.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (showMentalHint) VioletPrimary.copy(alpha = 0.16f)
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
+                            1.dp,
+                            if (showMentalHint) VioletPrimary else MaterialTheme.colorScheme.outline
+                        ),
+                        modifier = Modifier
+                            .testTag("mental_model_hint_btn")
+                            .clickable(enabled = feedbackState == null) {
+                                showMentalHint = !showMentalHint
+                            }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lightbulb,
+                                contentDescription = "Toggle mental model hint",
+                                tint = VioletPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = if (showMentalHint) "HIDE HINT" else "MENTAL MODEL",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VioletPrimary
+                            )
+                        }
+                    }
+                }
+
+                if (showMentalHint) {
+                    Spacer(Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = VioletPrimary.copy(alpha = 0.09f),
+                        border = BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = mentalModelHintFor(currentExercise.pillar),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
 
                 ExerciseInteractiveCard(
                     exercise = currentExercise,
@@ -252,17 +319,43 @@ fun LessonRunnerScreen(
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 4.dp
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 14.dp)
+                            .padding(horizontal = 20.dp, vertical = 12.dp)
                     ) {
+                        // Confidence Calibration Selector (Metacognition Loop)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            ConfidencePill(
+                                label = "GUESSING · 1x",
+                                selected = !certainMode,
+                                accent = EmeraldPrimary,
+                                onClick = { certainMode = false },
+                                modifier = Modifier.weight(1f),
+                                testTag = "confidence_guessing_btn"
+                            )
+                            ConfidencePill(
+                                label = "CERTAIN · 1.5x XP",
+                                selected = certainMode,
+                                accent = CobaltPrimary,
+                                onClick = { certainMode = true },
+                                modifier = Modifier.weight(1f),
+                                testTag = "confidence_certain_btn"
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
                         Tactile3DButton(
-                            text = "CHECK ANSWER",
+                            text = if (certainMode) "PROVE IT (1.5x XP)" else "CHECK ANSWER",
                             enabled = interactionState.canCheck,
+                            containerColor = if (certainMode) CobaltPrimary else EmeraldPrimary,
+                            shadowColor = if (certainMode) com.example.ui.theme.CobaltShadow else com.example.ui.theme.EmeraldShadow,
                             onClick = {
                                 val isCorrect = interactionState.evaluateAnswer()
                                 val fast = (System.currentTimeMillis() - cardStartTime) <= 10_000L
+                                lastWasCertain = certainMode
                                 outcomes.add(
                                     ExerciseOutcome(
                                         exercise = currentExercise,
@@ -273,6 +366,7 @@ fun LessonRunnerScreen(
                                 if (isCorrect) {
                                     combo += 1
                                     if (currentIndex < totalInitial) firstTryCorrect += 1
+                                    if (certainMode) calibratedBonusXp += 10L
                                 } else {
                                     combo = 0
                                     if (mode == LessonMode.STANDARD_PATH) {
@@ -292,15 +386,21 @@ fun LessonRunnerScreen(
                 }
             } else {
                 val correct = feedbackState == true
+                val feedbackHeadline = when {
+                    correct && lastWasCertain -> "Calibrated Proof! +10 Bonus XP"
+                    correct -> "Invariant Locked In!"
+                    !correct && lastWasCertain -> "Illusion of Competence Caught!"
+                    else -> "Not Quite — Learn the Law"
+                }
                 AnimatedVisibility(
                     visible = true,
                     enter = slideInVertically { it / 2 }
                 ) {
                     Surface(
-                        color = if (correct) EmeraldSoft else CoralSoft,
+                        color = if (correct) SuccessMintSoft else CoralSoft,
                         border = BorderStroke(
                             2.dp,
-                            if (correct) EmeraldPrimary else CoralError
+                            if (correct) SuccessMint else CoralError
                         ),
                         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
                     ) {
@@ -313,14 +413,22 @@ fun LessonRunnerScreen(
                                 Icon(
                                     imageVector = if (correct) Icons.Default.CheckCircle else Icons.Default.Error,
                                     contentDescription = null,
-                                    tint = if (correct) EmeraldDark else CoralShadow,
+                                    tint = if (correct) SuccessMintDark else CoralShadow,
                                     modifier = Modifier.size(24.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (correct) "Invariant Locked In!" else "Not Quite — Learn the Law",
+                                    text = feedbackHeadline,
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = if (correct) EmeraldDark else CoralShadow
+                                    color = if (correct) SuccessMintDark else CoralShadow
+                                )
+                            }
+                            if (!correct && lastWasCertain) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "High confidence + wrong answer is how AI hallucinations slip into production. Inspect the invariant below:",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = AmberShadow
                                 )
                             }
                             if (!correct && interactionState.correctAnswerSummary.isNotBlank()) {
@@ -335,13 +443,13 @@ fun LessonRunnerScreen(
                             Text(
                                 text = currentExercise.firstPrincipleLaw,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (correct) EmeraldDark else CoralShadow
+                                color = if (correct) SuccessMintDark else CoralShadow
                             )
                             Spacer(Modifier.height(14.dp))
                             Tactile3DButton(
                                 text = if (currentIndex + 1 >= queue.size) "CLAIM REWARD" else "CONTINUE",
-                                containerColor = if (correct) EmeraldPrimary else CoralError,
-                                shadowColor = if (correct) EmeraldShadow else CoralShadow,
+                                containerColor = if (correct) SuccessMint else CoralError,
+                                shadowColor = if (correct) SuccessMintShadow else CoralShadow,
                                 onClick = {
                                     feedbackState = null
                                     if (currentIndex + 1 >= queue.size) {
@@ -484,4 +592,64 @@ private fun VictoryMetricCard(
             )
         }
     }
+}
+
+@Composable
+private fun ConfidencePill(
+    label: String,
+    selected: Boolean,
+    accent: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) accent else MaterialTheme.colorScheme.outline
+        ),
+        modifier = modifier
+            .testTag(testTag)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Default.Verified,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private fun mentalModelHintFor(pillar: PrinciplePillar): String = when (pillar) {
+    PrinciplePillar.MEMORY_LAYOUT ->
+        "First-Principles Hint: Picture flat bytes in RAM — ask whether values are copied inline or referenced by a pointer on the heap."
+    PrinciplePillar.LOOP_INVARIANT ->
+        "First-Principles Hint: Check what stays true BEFORE the loop, DURING every iteration, and at the exact boundary (0, n-1, empty)."
+    PrinciplePillar.TIME_SPACE ->
+        "First-Principles Hint: Count operations as N scales 10x — does the work stay flat, halve each step, scan once, or multiply nested?"
+    PrinciplePillar.CALL_STACK ->
+        "First-Principles Hint: Trace the LIFO stack frames — what base case stops the stack from growing, and what unwinds on return?"
+    PrinciplePillar.TYPE_SOUNDNESS ->
+        "First-Principles Hint: Ask what the compiler can prove statically vs. what can explode at runtime (nulls, narrowing, or erased types)."
+    PrinciplePillar.CONCURRENCY ->
+        "First-Principles Hint: Ask which queue runs first (call stack -> microtasks -> timers) or which goroutine/thread owns shared mutable state."
+    PrinciplePillar.AI_CODE_AUDIT ->
+        "First-Principles Hint: AI writes plausible syntax fast — hunt for silent off-by-ones, hidden O(n²) loops, stale closures, or unguarded edges."
 }
