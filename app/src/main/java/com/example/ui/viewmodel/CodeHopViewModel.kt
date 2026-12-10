@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AppExperienceMode
 import com.example.data.CodeHopRepository
 import com.example.data.HabitState
 import com.example.data.LocalHabitStore
@@ -63,6 +64,24 @@ class CodeHopViewModel(
 
     fun updateFocusIntention(intention: String) {
         habitStore.setFocusIntention(intention)
+    }
+
+    fun setExperienceMode(mode: AppExperienceMode) {
+        habitStore.setExperienceMode(mode)
+        _transientMessage.value = if (mode == AppExperienceMode.GOAL_FOCUS) {
+            "Goal Focus Mode active · Distractions hidden"
+        } else {
+            "Full Arcade Mode active · All games & labs unlocked"
+        }
+    }
+
+    fun toggleExperienceMode() {
+        val next = habitStore.toggleExperienceMode()
+        _transientMessage.value = if (next == AppExperienceMode.GOAL_FOCUS) {
+            "Switched to Goal Focus Mode"
+        } else {
+            "Switched to Full Arcade Mode"
+        }
     }
 
     private val _transientMessage = MutableStateFlow<String?>(null)

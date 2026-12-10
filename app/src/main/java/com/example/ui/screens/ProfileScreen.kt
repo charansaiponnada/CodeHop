@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.data.AppExperienceMode
 import com.example.data.HabitState
 import com.example.data.MasteryBadge
 import com.example.data.firebase.GoalType
@@ -82,6 +83,7 @@ fun ProfileScreen(
     isDemoMode: Boolean,
     isSaving: Boolean,
     onToggleSound: () -> Unit,
+    onSelectExperienceMode: (AppExperienceMode) -> Unit,
     onBuyStreakFreeze: () -> Unit,
     onUpdatePersonalization: (String, String, GoalType, Long, PreferredMode) -> Unit,
     onSignOut: () -> Unit
@@ -157,6 +159,61 @@ fun ProfileScreen(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = VioletPrimary
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Workspace Mode & Theme Selector (Goal Focus vs Full Arcade)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "WORKSPACE MODE & THEME",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Switch between distraction-free goal focus and the full arcade experience.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            AppExperienceMode.entries.forEach { mode ->
+                                val isSelected = habitState.experienceMode == mode
+                                val accent = if (mode == AppExperienceMode.GOAL_FOCUS) FocusTeal else EmeraldPrimary
+                                TactileOptionCard(
+                                    selected = isSelected,
+                                    onClick = { onSelectExperienceMode(mode) },
+                                    accentColor = accent,
+                                    modifier = Modifier.weight(1f),
+                                    testTag = "profile_mode_${mode.name}"
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = mode.label,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = if (mode == AppExperienceMode.GOAL_FOCUS) "Calm · Goal only" else "All games & labs",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }

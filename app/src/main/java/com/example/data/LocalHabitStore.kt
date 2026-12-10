@@ -29,6 +29,17 @@ data class ByteCompanionRank(
     val progress: Float
 )
 
+enum class AppExperienceMode(val label: String, val subtitle: String) {
+    FULL_ARCADE(
+        label = "Full Arcade",
+        subtitle = "All games, Invariant Tower, Brain Puzzles, Labs, and Gem boosters"
+    ),
+    GOAL_FOCUS(
+        label = "Goal Focus",
+        subtitle = "Distraction-free path tuned strictly to your active learning goal"
+    )
+}
+
 data class HabitState(
     val dailyActivity: Map<String, Int> = emptyMap(),
     val soundEnabled: Boolean = true,
@@ -41,7 +52,8 @@ data class HabitState(
     val towerTotalFloors: Int = 0,
     val xpBoosterCharges: Int = 0,
     val towerArmorBooster: Boolean = false,
-    val towerScannerCharges: Int = 1
+    val towerScannerCharges: Int = 1,
+    val experienceMode: AppExperienceMode = AppExperienceMode.FULL_ARCADE
 )
 
 /**
@@ -78,6 +90,22 @@ class LocalHabitStore(
         val updated = _state.value.copy(customFocusIntention = cleaned)
         _state.value = updated
         save(updated)
+    }
+
+    fun setExperienceMode(mode: AppExperienceMode) {
+        val updated = _state.value.copy(experienceMode = mode)
+        _state.value = updated
+        save(updated)
+    }
+
+    fun toggleExperienceMode(): AppExperienceMode {
+        val next = if (_state.value.experienceMode == AppExperienceMode.FULL_ARCADE) {
+            AppExperienceMode.GOAL_FOCUS
+        } else {
+            AppExperienceMode.FULL_ARCADE
+        }
+        setExperienceMode(next)
+        return next
     }
 
     fun recordDailyActivity(dayKey: String = todayUtcKey(), countDelta: Int = 1) {
@@ -208,6 +236,9 @@ class LocalHabitStore(
         val xpBoosts = prefs.getInt(KEY_XP_BOOST, 0)
         val armorBoost = prefs.getBoolean(KEY_TOWER_ARMOR, false)
         val scanners = prefs.getInt(KEY_TOWER_SCANNERS, 1)
+        val modeName = prefs.getString(KEY_EXPERIENCE_MODE, AppExperienceMode.FULL_ARCADE.name)
+        val experienceMode = AppExperienceMode.entries.firstOrNull { it.name == modeName }
+            ?: AppExperienceMode.FULL_ARCADE
         val activityMap = mutableMapOf<String, Int>()
         val rawMap = prefs.getString(KEY_HEATMAP, null)
         if (!rawMap.isNullOrBlank()) {
@@ -232,7 +263,8 @@ class LocalHabitStore(
             towerTotalFloors = towerTotal,
             xpBoosterCharges = xpBoosts,
             towerArmorBooster = armorBoost,
-            towerScannerCharges = scanners
+            towerScannerCharges = scanners,
+            experienceMode = experienceMode
         )
     }
 
@@ -251,6 +283,7 @@ class LocalHabitStore(
             .putInt(KEY_XP_BOOST, s.xpBoosterCharges)
             .putBoolean(KEY_TOWER_ARMOR, s.towerArmorBooster)
             .putInt(KEY_TOWER_SCANNERS, s.towerScannerCharges)
+            .putString(KEY_EXPERIENCE_MODE, s.experienceMode.name)
             .putString(KEY_HEATMAP, obj.toString())
             .apply()
     }
@@ -267,6 +300,7 @@ class LocalHabitStore(
         private const val KEY_XP_BOOST = "xp_booster_charges"
         private const val KEY_TOWER_ARMOR = "tower_armor_booster"
         private const val KEY_TOWER_SCANNERS = "tower_scanner_charges"
+        private const val KEY_EXPERIENCE_MODE = "experience_mode"
         private const val KEY_HEATMAP = "daily_heatmap_json"
 
         fun computeByteRank(xp: Long, towerBestFloor: Int): ByteCompanionRank {

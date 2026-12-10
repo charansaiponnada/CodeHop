@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.data.AppExperienceMode
 import com.example.data.firebase.GoalType
 import com.example.data.firebase.PreferredMode
 import com.example.data.firebase.attemptAutoSignIn
@@ -71,6 +72,7 @@ import com.example.ui.theme.CoralError
 import com.example.ui.theme.CoralSoft
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.EmeraldShadow
+import com.example.ui.theme.FocusTeal
 import com.example.ui.theme.VioletPrimary
 
 @Composable
@@ -139,46 +141,20 @@ fun AuthScreen(
                     style = MaterialTheme.typography.displayLarge,
                     color = EmeraldPrimary
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Build unbreakable CS first principles in the AI era.",
-                    style = MaterialTheme.typography.headlineSmall,
+                    text = "Master CS first principles in 3 minutes a day.",
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Beat short attention spans with 3-minute tactile drills, AI-Code Audits, Big-O Labs, Focus Sprints, and 10 CS & programming tracks.",
+                    text = "Hands-on drills, CS puzzles, and visual labs across 10 tracks.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-
-                Spacer(Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    FeatureHighlightPill(
-                        icon = Icons.Default.Psychology,
-                        label = "SM-2 Engine",
-                        tint = VioletPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    FeatureHighlightPill(
-                        icon = Icons.Default.Shield,
-                        label = "Audit Arena",
-                        tint = CobaltPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    FeatureHighlightPill(
-                        icon = Icons.Default.Bolt,
-                        label = "10 Tracks",
-                        tint = AmberGold,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
             }
 
             Column(
@@ -307,13 +283,14 @@ private fun FeatureHighlightPill(
 fun OnboardingFlowScreen(
     initialDisplayName: String,
     isSaving: Boolean,
-    onFinish: (String, String, GoalType, Long, PreferredMode) -> Unit
+    onFinish: (String, String, GoalType, Long, PreferredMode, AppExperienceMode) -> Unit
 ) {
     var step by remember { mutableIntStateOf(0) }
     var selectedGoal by remember { mutableStateOf(GoalType.FIRST_PRINCIPLES) }
     var selectedTrackId by remember { mutableStateOf("dsa") }
     var dailyMinutes by remember { mutableLongStateOf(5L) }
     var preferredMode by remember { mutableStateOf(PreferredMode.RECOMMENDED) }
+    var selectedExperienceMode by remember { mutableStateOf(AppExperienceMode.FULL_ARCADE) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -546,30 +523,43 @@ fun OnboardingFlowScreen(
 
                             Spacer(Modifier.height(22.dp))
                             Text(
-                                text = "DEFAULT BEST MODE",
+                                text = "WORKSPACE MODE & THEME",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(10.dp))
-                            PreferredMode.entries.forEach { mode ->
+                            AppExperienceMode.entries.forEach { expMode ->
                                 TactileOptionCard(
-                                    selected = preferredMode == mode,
-                                    onClick = { preferredMode = mode },
-                                    accentColor = VioletPrimary,
+                                    selected = selectedExperienceMode == expMode,
+                                    onClick = { selectedExperienceMode = expMode },
+                                    accentColor = if (expMode == AppExperienceMode.GOAL_FOCUS) FocusTeal else EmeraldPrimary,
                                     modifier = Modifier.padding(bottom = 10.dp),
-                                    testTag = "mode_pick_${mode.name}"
+                                    testTag = "exp_mode_pick_${expMode.name}"
                                 ) {
-                                    Column {
-                                        Text(
-                                            text = mode.label,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = mode.subtitle,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = expMode.label,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = expMode.subtitle,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        if (selectedExperienceMode == expMode) {
+                                            Icon(
+                                                imageVector = Icons.Default.CheckCircle,
+                                                contentDescription = "Selected",
+                                                tint = if (expMode == AppExperienceMode.GOAL_FOCUS) FocusTeal else EmeraldPrimary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -595,7 +585,8 @@ fun OnboardingFlowScreen(
                             selectedTrackId,
                             selectedGoal,
                             dailyMinutes,
-                            preferredMode
+                            preferredMode,
+                            selectedExperienceMode
                         )
                     }
                 },

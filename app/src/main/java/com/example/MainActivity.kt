@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.AppExperienceMode
 import com.example.data.LocalHabitStore
 import com.example.data.firebase.ProgressRepository
 import com.example.data.firebase.UiState
@@ -228,8 +229,23 @@ private fun CodeHopSessionApp(
     val transientMessage by vm.transientMessage.collectAsStateWithLifecycle()
     val isSaving by vm.isSaving.collectAsStateWithLifecycle()
 
+    val isFocusMode = habitState.experienceMode == AppExperienceMode.GOAL_FOCUS
+    val visibleTabs = remember(isFocusMode) {
+        if (isFocusMode) {
+            listOf(MainTab.LEARN, MainTab.FOCUS, MainTab.PROFILE)
+        } else {
+            MainTab.entries
+        }
+    }
+
     var currentTab by remember { mutableStateOf(MainTab.LEARN) }
     var activeOverlay by remember { mutableStateOf<ActiveOverlay>(ActiveOverlay.None) }
+
+    LaunchedEffect(isFocusMode) {
+        if (isFocusMode && currentTab == MainTab.PRACTICE) {
+            currentTab = MainTab.LEARN
+        }
+    }
 
     LaunchedEffect(transientMessage) {
         val msg = transientMessage
@@ -239,6 +255,12 @@ private fun CodeHopSessionApp(
         }
     }
 
+    CodeHopTheme(focusTheme = isFocusMode) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
     when (val state = dashboardUiState) {
         is UiState.Loading -> {
             Box(
@@ -294,11 +316,12 @@ private fun CodeHopSessionApp(
                 OnboardingFlowScreen(
                     initialDisplayName = data.profile.displayName,
                     isSaving = isSaving,
-                    onFinish = { name, trackId, goal, mins, mode ->
+                    onFinish = { name, trackId, goal, mins, mode, expMode ->
+                        vm.setExperienceMode(expMode)
                         vm.savePersonalization(name, trackId, goal, mins, mode, onboardingDone = true)
                     }
                 )
-                return
+                return@Surface
             }
 
             when (val overlay = activeOverlay) {
@@ -324,7 +347,7 @@ private fun CodeHopSessionApp(
                             activeOverlay = ActiveOverlay.None
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 is ActiveOverlay.FocusSession -> {
@@ -339,7 +362,7 @@ private fun CodeHopSessionApp(
                             activeOverlay = ActiveOverlay.None
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 is ActiveOverlay.BlitzSession -> {
@@ -353,7 +376,7 @@ private fun CodeHopSessionApp(
                             activeOverlay = ActiveOverlay.None
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 ActiveOverlay.MachineLab -> {
@@ -364,7 +387,7 @@ private fun CodeHopSessionApp(
                             activeOverlay = ActiveOverlay.None
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 ActiveOverlay.AuditArena -> {
@@ -376,7 +399,7 @@ private fun CodeHopSessionApp(
                             activeOverlay = ActiveOverlay.None
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 ActiveOverlay.BigOLab -> {
@@ -387,7 +410,7 @@ private fun CodeHopSessionApp(
                             activeOverlay = ActiveOverlay.None
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 ActiveOverlay.InvariantTower -> {
@@ -407,7 +430,7 @@ private fun CodeHopSessionApp(
                             activeOverlay = ActiveOverlay.None
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 is ActiveOverlay.BrainPuzzles -> {
@@ -418,7 +441,7 @@ private fun CodeHopSessionApp(
                             vm.claimBrainPuzzleReward(xp, gems, title)
                         }
                     )
-                    return
+                    return@Surface
                 }
 
                 ActiveOverlay.None -> Unit
@@ -505,7 +528,7 @@ private fun CodeHopSessionApp(
                             NavigationBar(
                                 containerColor = MaterialTheme.colorScheme.surface
                             ) {
-                                MainTab.entries.forEach { tab ->
+                                visibleTabs.forEach { tab ->
                                     val selected = currentTab == tab
                                     NavigationBarItem(
                                         selected = selected,
@@ -534,7 +557,7 @@ private fun CodeHopSessionApp(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 modifier = Modifier.fillMaxHeight()
                             ) {
-                                MainTab.entries.forEach { tab ->
+                                visibleTabs.forEach { tab ->
                                     val selected = currentTab == tab
                                     NavigationRailItem(
                                         selected = selected,
@@ -559,6 +582,7 @@ private fun CodeHopSessionApp(
                                     habitState = habitState,
                                     soundEnabled = habitState.soundEnabled,
                                     onToggleSound = { vm.toggleSound() },
+                                    onToggleExperienceMode = { vm.toggleExperienceMode() },
                                     onSwitchTrack = { vm.switchTrack(it) },
                                     onStartLesson = { lesson ->
                                         activeOverlay = ActiveOverlay.LessonSession(
@@ -655,6 +679,7 @@ private fun CodeHopSessionApp(
                                     isDemoMode = isDemoMode,
                                     isSaving = isSaving,
                                     onToggleSound = { vm.toggleSound() },
+                                    onSelectExperienceMode = { vm.setExperienceMode(it) },
                                     onBuyStreakFreeze = { vm.buyStreakFreeze() },
                                     onUpdatePersonalization = { name, trackId, goal, mins, mode ->
                                         vm.savePersonalization(name, trackId, goal, mins, mode, onboardingDone = true)
@@ -673,5 +698,7 @@ private fun CodeHopSessionApp(
                 }
             }
         }
+    }
+    }
     }
 }

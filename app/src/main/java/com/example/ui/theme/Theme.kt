@@ -72,12 +72,37 @@ val CodeHopShapes = Shapes(
     extraLarge = RoundedCornerShape(20.dp)
 )
 
+private val FocusLightColorScheme = LightColorScheme.copy(
+    primary = FocusTeal,
+    primaryContainer = androidx.compose.ui.graphics.Color(0xFFD9F4F7),
+    onPrimaryContainer = FocusTealShadow,
+    secondary = CobaltPrimary,
+    background = androidx.compose.ui.graphics.Color(0xFFF6F8FA),
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFE9EEF2)
+)
+
+private val FocusDarkColorScheme = DarkColorScheme.copy(
+    primary = FocusTeal,
+    primaryContainer = FocusTealShadow,
+    onPrimaryContainer = PureWhite,
+    secondary = FocusTeal,
+    background = FocusCanvas,
+    surface = FocusSurface,
+    outline = FocusBorder
+)
+
 @Composable
 fun CodeHopTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    focusTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = when {
+        focusTheme && darkTheme -> FocusDarkColorScheme
+        focusTheme -> FocusLightColorScheme
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,

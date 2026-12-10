@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Stairs
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -119,26 +122,27 @@ fun PracticeHubScreen(
         ) {
             item {
                 Text(
-                    text = "Engineering Labs & Practice",
-                    style = MaterialTheme.typography.headlineLarge
+                    text = "Practice",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "Invariant Tower Roguelite, AI-Code Audit Arena, Big-O Lab, 8 Machine Tracers, and SM-2 Radar.",
+                    text = "Puzzles, visual labs, and spaced review.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            // 0. Invariant Tower Endless Single-Player Roguelite Card
+            // 1. Single Hero Feature Card: Invariant Tower
             item {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = FocusCanvas,
-                    border = BorderStroke(2.dp, VioletPrimary),
+                    border = BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.55f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -149,41 +153,33 @@ fun PracticeHubScreen(
                                     imageVector = Icons.Default.Stairs,
                                     contentDescription = "Invariant Tower",
                                     tint = AmberGold,
-                                    modifier = Modifier.size(26.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "Invariant Tower",
                                     style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.ExtraBold,
                                     color = PureWhite
                                 )
                             }
-                            Surface(
-                                color = AmberGold.copy(alpha = 0.22f),
-                                shape = RoundedCornerShape(999.dp)
-                            ) {
-                                Text(
-                                    text = if (towerBestFloor > 0) "BEST F$towerBestFloor" else "ROGUELITE",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = AmberGold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            Text(
+                                text = if (towerBestFloor > 0) "BEST F$towerBestFloor" else "ROGUELITE",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = AmberGold
+                            )
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Climb endless CS floors, draft Relics every 3rd floor, beat Guardian Bosses on F5/F10, and spend Gems on 2x XP & Armor boosters.",
+                            text = "Climb endless CS floors, draft Relics, and push your luck for bonus XP & Gems.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PureWhite.copy(alpha = 0.82f)
+                            color = PureWhite.copy(alpha = 0.78f)
                         )
                         Spacer(Modifier.height(14.dp))
                         Tactile3DButton(
-                            text = if (xpBoosterCharges > 0) "CLIMB TOWER (2x XP ACTIVE)" else "ENTER INVARIANT TOWER",
-                            icon = Icons.Default.Stairs,
-                            containerColor = VioletPrimary,
-                            shadowColor = VioletShadow,
+                            text = if (xpBoosterCharges > 0) "CLIMB (2x XP READY)" else "ENTER TOWER",
+                            containerColor = EmeraldPrimary,
+                            shadowColor = EmeraldShadow,
+                            height = 46.dp,
                             onClick = onOpenInvariantTower,
                             modifier = Modifier.fillMaxWidth(),
                             testTag = "practice_open_tower_btn"
@@ -192,369 +188,151 @@ fun PracticeHubScreen(
                 }
             }
 
-            // 0.5 CS Brain Arcade (ByteWordle + Incident War Room Story + Bit Logic)
+            // 2. Quiet 3-Tile Brain Puzzles Row
             item {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(2.dp, SuccessMint),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.GridView,
-                                    contentDescription = "CS Brain Arcade",
-                                    tint = SuccessMint,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "CS Brain Arcade",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            Surface(
-                                color = SuccessMint.copy(alpha = 0.16f),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = "3 MINI-GAMES",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = SuccessMint,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Sharpen critical dev thinking with 5-letter CS ByteWordle, branching Incident War Room stories, and 4-bit hardware logic.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                Column {
+                    Text(
+                        text = "BRAIN PUZZLES",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        PracticePuzzleTile(
+                            title = "Wordle",
+                            subtitle = "5-letter CS",
+                            icon = Icons.Default.GridView,
+                            accent = SuccessMint,
+                            onClick = { onOpenBrainPuzzles(BrainPuzzleTab.WORDLE) },
+                            modifier = Modifier.weight(1f),
+                            testTag = "practice_open_wordle_btn"
                         )
-                        Spacer(Modifier.height(12.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Tactile3DButton(
-                                text = "BYTEWORDLE",
-                                icon = Icons.Default.GridView,
-                                containerColor = SuccessMint,
-                                shadowColor = com.example.ui.theme.SuccessMintShadow,
-                                height = 44.dp,
-                                onClick = { onOpenBrainPuzzles(BrainPuzzleTab.WORDLE) },
-                                modifier = Modifier.weight(1f),
-                                testTag = "practice_open_wordle_btn"
-                            )
-                            Tactile3DButton(
-                                text = "STORY MODE",
-                                icon = Icons.Default.AutoStories,
-                                containerColor = EmeraldPrimary,
-                                shadowColor = EmeraldShadow,
-                                height = 44.dp,
-                                onClick = { onOpenBrainPuzzles(BrainPuzzleTab.STORY) },
-                                modifier = Modifier.weight(1f),
-                                testTag = "practice_open_story_btn"
-                            )
-                        }
+                        PracticePuzzleTile(
+                            title = "War Room",
+                            subtitle = "Story mode",
+                            icon = Icons.Default.AutoStories,
+                            accent = EmeraldPrimary,
+                            onClick = { onOpenBrainPuzzles(BrainPuzzleTab.STORY) },
+                            modifier = Modifier.weight(1f),
+                            testTag = "practice_open_story_btn"
+                        )
+                        PracticePuzzleTile(
+                            title = "Bit Logic",
+                            subtitle = "4-bit ALU",
+                            icon = Icons.Default.Memory,
+                            accent = CobaltPrimary,
+                            onClick = { onOpenBrainPuzzles(BrainPuzzleTab.BIT_LOGIC) },
+                            modifier = Modifier.weight(1f),
+                            testTag = "practice_open_bitlogic_btn"
+                        )
                     }
                 }
             }
 
-            // 0a. AI-Code Audit Arena + Big-O Complexity Lab Row
+            // 3. Unified Clean Engineering Labs List Card (Zero rainbow clutter)
             item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Column {
+                    Text(
+                        text = "ENGINEERING LABS",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(2.dp, CobaltPrimary),
-                        modifier = Modifier.weight(1f)
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Icon(
-                                imageVector = Icons.Default.Security,
-                                contentDescription = "AI-Code Audit Arena",
-                                tint = CobaltPrimary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = "Audit Arena",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "Spot subtle LLM bugs or approve clean PRs.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Tactile3DButton(
-                                text = "AUDIT PRs",
-                                containerColor = CobaltPrimary,
-                                shadowColor = CobaltShadow,
-                                height = 42.dp,
+                        Column {
+                            PracticeLabRow(
+                                icon = Icons.Default.Security,
+                                tint = EmeraldPrimary,
+                                title = "AI-Code Audit Arena",
+                                subtitle = "Spot subtle LLM bugs or approve clean PRs",
                                 onClick = onOpenAuditArena,
-                                modifier = Modifier.fillMaxWidth(),
                                 testTag = "practice_open_audit_btn"
                             )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(2.dp, EmeraldPrimary),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Icon(
-                                imageVector = Icons.Default.ShowChart,
-                                contentDescription = "Big-O Growth Lab",
-                                tint = EmeraldPrimary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = "Big-O Lab",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "Live n-slider curves & latency calculator.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Tactile3DButton(
-                                text = "EXPLORE",
-                                containerColor = EmeraldPrimary,
-                                shadowColor = EmeraldShadow,
-                                height = 42.dp,
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            PracticeLabRow(
+                                icon = Icons.Default.ShowChart,
+                                tint = CobaltPrimary,
+                                title = "Big-O Growth Lab",
+                                subtitle = "Interactive n-slider curves & latency math",
                                 onClick = onOpenBigOLab,
-                                modifier = Modifier.fillMaxWidth(),
                                 testTag = "practice_open_bigo_btn"
                             )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            PracticeLabRow(
+                                icon = Icons.Default.Memory,
+                                tint = VioletPrimary,
+                                title = "Ground-Up Machine Lab",
+                                subtitle = "8 frame-by-frame RAM, Stack & Cache tracers",
+                                onClick = onOpenMachineLab,
+                                testTag = "practice_open_machine_lab_btn"
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            PracticeLabRow(
+                                icon = Icons.Default.Bolt,
+                                tint = AmberGold,
+                                title = "60s Ghost Blitz",
+                                subtitle = "Race your Personal Best (${data.profile.blitzBestScore} pts)",
+                                onClick = { onStartBlitz(blitzSeconds, blitzAllTracks) },
+                                testTag = "launch_blitz_button"
+                            )
                         }
                     }
                 }
             }
 
-            // 0b. Ground-Up Machine Lab Launcher Card
-            item {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(2.dp, VioletPrimary),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Memory,
-                                    contentDescription = "Ground-Up Machine Lab",
-                                    tint = VioletPrimary,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Ground-Up Machine Lab",
-                                    style = MaterialTheme.typography.headlineSmall
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = VioletPrimary.copy(alpha = 0.14f)
-                            ) {
-                                Text(
-                                    text = "8 TRACERS",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = VioletPrimary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Step frame-by-frame through RAM, Binary Search, Call Stacks, Event Loop, Sliding Windows, Hash Buckets, Cache Herd, and Token Buckets.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Tactile3DButton(
-                            text = "OPEN MACHINE LAB",
-                            icon = Icons.Default.Memory,
-                            containerColor = VioletPrimary,
-                            shadowColor = VioletShadow,
-                            onClick = onOpenMachineLab,
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "practice_open_machine_lab_btn"
-                        )
-                    }
-                }
-            }
-
-            // 1. Timed Blitz Arcade Card
-            item {
-                Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(2.dp, AmberGold),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Bolt,
-                                    contentDescription = "Timed Blitz",
-                                    tint = AmberGold,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "Timed Blitz Arcade",
-                                    style = MaterialTheme.typography.headlineSmall
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = AmberGold.copy(alpha = 0.16f)
-                            ) {
-                                Text(
-                                    text = "BEST ${data.profile.blitzBestScore}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = AmberShadow,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Chain streaks for x2, x3, and x5 combo multipliers + 3s Fever time bonuses!",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(12.dp))
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(60, 90).forEach { secs ->
-                                TactileOptionCard(
-                                    selected = blitzSeconds == secs,
-                                    onClick = { blitzSeconds = secs },
-                                    accentColor = AmberGold,
-                                    modifier = Modifier.weight(1f),
-                                    testTag = "blitz_dur_$secs"
-                                ) {
-                                    Text(
-                                        text = "${secs}s Sprint",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TactileOptionCard(
-                                selected = blitzAllTracks,
-                                onClick = { blitzAllTracks = true },
-                                accentColor = CobaltPrimary,
-                                modifier = Modifier.weight(1f),
-                                testTag = "blitz_scope_all"
-                            ) {
-                                Text("All 10 Tracks", style = MaterialTheme.typography.titleSmall)
-                            }
-                            TactileOptionCard(
-                                selected = !blitzAllTracks,
-                                onClick = { blitzAllTracks = false },
-                                accentColor = CobaltPrimary,
-                                modifier = Modifier.weight(1f),
-                                testTag = "blitz_scope_active"
-                            ) {
-                                Text(
-                                    data.activeTrack.shortBadge + " Only",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(14.dp))
-                        Tactile3DButton(
-                            text = "LAUNCH ${blitzSeconds}S BLITZ",
-                            icon = Icons.Default.Bolt,
-                            containerColor = AmberGold,
-                            shadowColor = AmberShadow,
-                            onClick = { onStartBlitz(blitzSeconds, blitzAllTracks) },
-                            modifier = Modifier.fillMaxWidth(),
-                            testTag = "launch_blitz_button"
-                        )
-                    }
-                }
-            }
-
-            // 2. Mistake Vault Card
+            // 4. Clean Mistake Vault Row
             item {
                 val mistakeCount = data.mistakes.size
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(
-                        1.5.dp,
-                        if (mistakeCount > 0) CoralError else MaterialTheme.colorScheme.outline
+                        1.dp,
+                        if (mistakeCount > 0) CoralError.copy(alpha = 0.65f) else MaterialTheme.colorScheme.outline
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Build,
-                                contentDescription = "Mistake Vault",
-                                tint = if (mistakeCount > 0) CoralError else EmeraldPrimary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Build,
+                                    contentDescription = "Mistake Vault",
+                                    tint = if (mistakeCount > 0) CoralError else SuccessMint,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Mistake Vault",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Text(
-                                text = "Mistake Vault ($mistakeCount)",
-                                style = MaterialTheme.typography.titleLarge
+                                text = if (mistakeCount > 0) "$mistakeCount DUE" else "CLEAR",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (mistakeCount > 0) CoralError else SuccessMint
                             )
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = if (mistakeCount > 0) {
-                                "Every bug or invariant you missed is captured here until you nail it cleanly."
-                            } else {
-                                "Clean slate! Any missed first-principle drill will automatically queue here for targeted repair."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                         if (mistakeCount > 0) {
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(10.dp))
                             Tactile3DButton(
                                 text = "REPAIR $mistakeCount MISTAKES",
                                 containerColor = CoralError,
                                 shadowColor = CoralShadow,
-                                height = 46.dp,
+                                height = 44.dp,
                                 onClick = onStartMistakeRepair,
                                 modifier = Modifier.fillMaxWidth(),
                                 testTag = "repair_mistakes_button"
@@ -564,7 +342,7 @@ fun PracticeHubScreen(
                 }
             }
 
-            // 3. SM-2 Forgetting-Curve Memory Radar
+            // 5. SM-2 Forgetting-Curve Memory Radar
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -977,3 +755,92 @@ fun TimedBlitzScreen(
         }
     }
 }
+
+@Composable
+private fun PracticePuzzleTile(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String
+) {
+    Surface(
+        modifier = modifier
+            .testTag(testTag)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = accent,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun PracticeLabRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(testTag)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = tint,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
