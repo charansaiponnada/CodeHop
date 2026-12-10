@@ -41,12 +41,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audio.ArcadeSoundEngine
+import com.example.audio.ByteHapticEngine
 import com.example.audio.SoundCue
 import com.example.domain.ByteCraftTier
 import com.example.domain.ByteEmotionSnapshot
@@ -83,6 +85,7 @@ fun ByteActionFigureWorkbenchCard(
     streakDays: Int = 0,
     testTag: String = "byte_action_figure_workbench"
 ) {
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var tapCount by remember(workshop.activeTier) { mutableIntStateOf(0) }
     var activePose by remember(workshop.activeTier) { mutableStateOf(ByteActionPose.CRAFT) }
@@ -180,9 +183,17 @@ fun ByteActionFigureWorkbenchCard(
                     .clickable(role = Role.Button) {
                         tapCount += 1
                         val poses = ByteActionPose.entries
-                        activePose = poses[(poses.indexOf(activePose) + 1) % poses.size]
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        ArcadeSoundEngine.play(SoundCue.TAP)
+                        val nextPose = poses[(poses.indexOf(activePose) + 1) % poses.size]
+                        activePose = nextPose
+                        val reactionMood = when {
+                            calmMode -> ByteMood.CALM_ZEN
+                            nextPose == ByteActionPose.CHEER -> ByteMood.PROUD
+                            nextPose == ByteActionPose.SCAN -> ByteMood.THINKING
+                            nextPose == ByteActionPose.WAVE -> ByteMood.CHEERFUL
+                            else -> emotion.mood
+                        }
+                        ByteHapticEngine.performMoodReaction(context, haptic, reactionMood, isTap = true)
+                        ArcadeSoundEngine.playMoodReaction(reactionMood, isTap = true)
                     }
             ) {
                 ByteActionFigureCanvas(
@@ -253,6 +264,8 @@ fun ByteWorkshopCollectionSheet(
     workshop: ByteWorkshopState,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val timePhase = remember { DayTimePhase.current() }
     var previewTier by remember(workshop.activeTier) { mutableStateOf(workshop.activeTier) }
@@ -338,7 +351,8 @@ fun ByteWorkshopCollectionSheet(
                     .testTag("workshop_sheet_preview_stage")
                     .clickable(role = Role.Button) {
                         testPoseCount += 1
-                        ArcadeSoundEngine.play(SoundCue.TAP)
+                        ByteHapticEngine.performMoodReaction(context, haptic, previewMood, isTap = true)
+                        ArcadeSoundEngine.playMoodReaction(previewMood, isTap = true)
                     }
             ) {
                 if (showBustCloseup) {
@@ -391,7 +405,14 @@ fun ByteWorkshopCollectionSheet(
                                 showBustCloseup = false
                                 previewPose = pose
                                 testPoseCount += 1
-                                ArcadeSoundEngine.play(SoundCue.TAP)
+                                val poseMood = when (pose) {
+                                    ByteActionPose.CHEER -> ByteMood.PROUD
+                                    ByteActionPose.SCAN -> ByteMood.THINKING
+                                    ByteActionPose.WAVE -> ByteMood.CHEERFUL
+                                    ByteActionPose.CRAFT -> previewMood
+                                }
+                                ByteHapticEngine.performMoodReaction(context, haptic, poseMood, isTap = true)
+                                ArcadeSoundEngine.playMoodReaction(poseMood, isTap = true)
                             }
                     ) {
                         Box(
@@ -436,7 +457,8 @@ fun ByteWorkshopCollectionSheet(
                             .clickable(role = Role.Button) {
                                 previewMood = mood
                                 testPoseCount += 1
-                                ArcadeSoundEngine.play(SoundCue.TAP)
+                                ByteHapticEngine.performMoodReaction(context, haptic, mood, isTap = true)
+                                ArcadeSoundEngine.playMoodReaction(mood, isTap = true)
                             }
                     ) {
                         Text(
@@ -487,7 +509,8 @@ fun ByteWorkshopCollectionSheet(
                             .clickable(role = Role.Button) {
                                 previewMood = syncMood
                                 testPoseCount += 1
-                                ArcadeSoundEngine.play(SoundCue.TAP)
+                                ByteHapticEngine.performMoodReaction(context, haptic, syncMood, isTap = true)
+                                ArcadeSoundEngine.playMoodReaction(syncMood, isTap = true)
                             }
                     ) {
                         Column {

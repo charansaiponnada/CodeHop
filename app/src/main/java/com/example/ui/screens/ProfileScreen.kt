@@ -65,7 +65,10 @@ import com.example.data.firebase.GoalType
 import com.example.data.firebase.PreferredMode
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.audio.ArcadeSoundEngine
+import com.example.audio.ByteHapticEngine
 import com.example.audio.SoundCue
 import com.example.domain.ByteEmotionEngine
 import com.example.domain.ByteWorkshopEngine
@@ -134,6 +137,8 @@ fun ProfileScreen(
                 val profileByteMood = remember(profile, habitState, isFocusMode) {
                     ByteEmotionEngine.resolveProfileMood(profile, habitState, isFocusMode)
                 }
+                val context = LocalContext.current
+                val haptic = LocalHapticFeedback.current
                 var profilePoke by remember { mutableIntStateOf(0) }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -153,7 +158,13 @@ fun ProfileScreen(
                                 .testTag("profile_byte_mascot")
                                 .clickable {
                                     profilePoke += 1
-                                    ArcadeSoundEngine.play(SoundCue.TAP)
+                                    ByteHapticEngine.performMoodReaction(
+                                        context,
+                                        haptic,
+                                        profileByteMood.mood,
+                                        isTap = true
+                                    )
+                                    ArcadeSoundEngine.playMoodReaction(profileByteMood.mood, isTap = true)
                                 }
                         ) {
                             ByteMascotCanvas(

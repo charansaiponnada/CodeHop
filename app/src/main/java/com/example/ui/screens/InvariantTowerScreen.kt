@@ -63,6 +63,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
+import com.example.audio.ByteHapticEngine
 import com.example.audio.SoundCue
 import com.example.data.HabitState
 import com.example.data.LocalHabitStore
@@ -176,6 +179,8 @@ fun InvariantTowerScreen(
         outcomes: List<ExerciseOutcome>
     ) -> Unit
 ) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var phase by remember { mutableStateOf(TowerPhase.LOBBY) }
     var useAllTracks by remember { mutableStateOf(true) }
 
@@ -266,8 +271,10 @@ fun InvariantTowerScreen(
     fun finalizeExtraction(clean: Boolean) {
         extractedCleanly = clean
         if (clean) {
+            ByteHapticEngine.performMoodReaction(context, haptic, ByteMood.PROUD, isTap = false)
             ArcadeSoundEngine.play(SoundCue.BOSS_VICTORY)
         } else {
+            ByteHapticEngine.performWrongAnswer(context, haptic, highStakes = true)
             ArcadeSoundEngine.play(SoundCue.WRONG)
         }
         phase = TowerPhase.SUMMARY
@@ -813,10 +820,21 @@ fun InvariantTowerScreen(
                                         runGemVault += gainedGems
                                         floorsCleared++
                                         floorResult = true
-                                        ArcadeSoundEngine.play(
-                                            if (isBossFloor) SoundCue.BOSS_VICTORY else SoundCue.COMBO_UP,
-                                            combo
+                                        ByteHapticEngine.performCorrectAnswer(
+                                            context = context,
+                                            fallbackHaptic = haptic,
+                                            combo = combo,
+                                            calibratedProof = isBossFloor
                                         )
+                                        if (isBossFloor) {
+                                            ArcadeSoundEngine.play(SoundCue.BOSS_VICTORY, combo)
+                                        } else {
+                                            ArcadeSoundEngine.playMoodReaction(
+                                                mood = if (combo >= 2) ByteMood.HYPED else ByteMood.CHEERFUL,
+                                                isTap = false,
+                                                comboStep = combo
+                                            )
+                                        }
                                     }
                                 }
                             )
@@ -1006,14 +1024,30 @@ fun InvariantTowerScreen(
                                         runGemVault += gainedGems
                                         floorsCleared++
                                         floorResult = true
-                                        ArcadeSoundEngine.play(
-                                            if (isBossFloor) SoundCue.BOSS_VICTORY else SoundCue.COMBO_UP,
-                                            combo
+                                        ByteHapticEngine.performCorrectAnswer(
+                                            context = context,
+                                            fallbackHaptic = haptic,
+                                            combo = combo,
+                                            calibratedProof = isBossFloor
                                         )
+                                        if (isBossFloor) {
+                                            ArcadeSoundEngine.play(SoundCue.BOSS_VICTORY, combo)
+                                        } else {
+                                            ArcadeSoundEngine.playMoodReaction(
+                                                mood = if (combo >= 2) ByteMood.HYPED else ByteMood.CHEERFUL,
+                                                isTap = false,
+                                                comboStep = combo
+                                            )
+                                        }
                                     } else {
                                         shields = (shields - 1).coerceAtLeast(0)
                                         combo = 0
                                         floorResult = false
+                                        ByteHapticEngine.performWrongAnswer(
+                                            context = context,
+                                            fallbackHaptic = haptic,
+                                            highStakes = true
+                                        )
                                         ArcadeSoundEngine.play(SoundCue.WRONG)
                                     }
                                 },
@@ -1120,7 +1154,17 @@ fun InvariantTowerScreen(
                                             runGemVault += 15L
                                         }
                                     }
-                                    ArcadeSoundEngine.play(SoundCue.COMBO_UP, combo + 1)
+                                    ByteHapticEngine.performMoodReaction(
+                                        context = context,
+                                        fallbackHaptic = haptic,
+                                        mood = ByteMood.PROUD,
+                                        isTap = false
+                                    )
+                                    ArcadeSoundEngine.playMoodReaction(
+                                        mood = ByteMood.PROUD,
+                                        isTap = false,
+                                        comboStep = combo + 1
+                                    )
                                     advanceToFloor(currentFloor + 1)
                                 },
                             shape = RoundedCornerShape(20.dp),

@@ -50,8 +50,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.audio.ArcadeSoundEngine
-import com.example.audio.SoundCue
+import com.example.audio.ByteHapticEngine
 import com.example.domain.ByteEmotionSnapshot
 import com.example.domain.ByteMood
 import com.example.ui.theme.AmberGold
@@ -688,6 +688,7 @@ fun ByteCompanionStrip(
     onPoke: (() -> Unit)? = null,
     testTag: String? = null
 ) {
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var pokeCount by remember(snapshot.mood) { mutableIntStateOf(0) }
     val activeCaption = remember(snapshot, pokeCount) {
@@ -709,7 +710,6 @@ fun ByteCompanionStrip(
         MaterialTheme.colorScheme.outline
     }
     val textColor = if (darkSurface) PureWhite else MaterialTheme.colorScheme.onSurface
-    val mutedColor = if (darkSurface) PureWhite.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
     val interactive = onPoke != null || snapshot.pokeCaptions.isNotEmpty()
 
     Surface(
@@ -720,8 +720,16 @@ fun ByteCompanionStrip(
                 if (interactive) {
                     base.clickable(role = Role.Button) {
                         pokeCount += 1
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        ArcadeSoundEngine.play(SoundCue.TAP)
+                        ByteHapticEngine.performMoodReaction(
+                            context = context,
+                            fallbackHaptic = haptic,
+                            mood = snapshot.mood,
+                            isTap = true
+                        )
+                        ArcadeSoundEngine.playMoodReaction(
+                            mood = snapshot.mood,
+                            isTap = true
+                        )
                         onPoke?.invoke()
                     }
                 } else {

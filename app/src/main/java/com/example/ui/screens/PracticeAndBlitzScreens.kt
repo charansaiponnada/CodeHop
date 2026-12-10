@@ -60,6 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,7 +70,9 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
+import com.example.audio.ByteHapticEngine
 import com.example.audio.SoundCue
+import com.example.domain.ByteMood
 import com.example.domain.CurriculumCatalog
 import com.example.domain.Sm2CognitiveEngine
 import com.example.ui.components.Tactile3DButton
@@ -579,6 +583,8 @@ fun TimedBlitzScreen(
         else -> 1
     }
     val feverMode = combo >= 4
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
 
     Box(
         modifier = Modifier
@@ -740,21 +746,41 @@ fun TimedBlitzScreen(
                                 maxCombo = maxOf(maxCombo, combo)
                                 val pts = 25L * multiplier
                                 score += pts
-                                if (personalBestScore > 0L && score > personalBestScore && !ghostOvertaken) {
+                                val beatGhostNow = personalBestScore > 0L && score > personalBestScore && !ghostOvertaken
+                                ByteHapticEngine.performCorrectAnswer(
+                                    context = context,
+                                    fallbackHaptic = haptic,
+                                    combo = combo,
+                                    calibratedProof = beatGhostNow || combo % 3 == 0
+                                )
+                                if (beatGhostNow) {
                                     ghostOvertaken = true
                                     bonusFlash = "GHOST OVERTAKEN! NEW PERSONAL BEST!"
                                     ArcadeSoundEngine.play(SoundCue.GHOST_OVERTAKE)
                                 } else if (combo % 3 == 0) {
                                     remainingSec += 3
                                     bonusFlash = "+$pts PTS · FEVER +3s BONUS!"
-                                    ArcadeSoundEngine.play(SoundCue.COMBO_UP, combo)
+                                    ArcadeSoundEngine.playMoodReaction(
+                                        mood = ByteMood.HYPED,
+                                        isTap = false,
+                                        comboStep = combo
+                                    )
                                 } else {
                                     bonusFlash = "+$pts PTS (x$multiplier COMBO)"
-                                    ArcadeSoundEngine.play(if (combo >= 2) SoundCue.COMBO_UP else SoundCue.CORRECT, combo)
+                                    ArcadeSoundEngine.playMoodReaction(
+                                        mood = if (combo >= 2) ByteMood.HYPED else ByteMood.CHEERFUL,
+                                        isTap = false,
+                                        comboStep = combo
+                                    )
                                 }
                             } else {
                                 combo = 0
                                 bonusFlash = "COMBO RESET — CHECK THE INVARIANT!"
+                                ByteHapticEngine.performWrongAnswer(
+                                    context = context,
+                                    fallbackHaptic = haptic,
+                                    highStakes = feverMode
+                                )
                                 ArcadeSoundEngine.play(SoundCue.WRONG)
                             }
                             index += 1

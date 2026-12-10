@@ -52,6 +52,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +63,7 @@ import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Verified
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
+import com.example.audio.ByteHapticEngine
 import com.example.audio.SoundCue
 import com.example.domain.ByteEmotionEngine
 import com.example.domain.ByteMood
@@ -122,6 +125,8 @@ fun LessonRunnerScreen(
     var hearts by remember { mutableLongStateOf(if (isBoss) 2L else startingHearts.coerceAtLeast(1L)) }
     var bossSecondsLeft by remember { mutableIntStateOf(90) }
     var bossFailed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var combo by remember { mutableIntStateOf(0) }
     var firstTryCorrect by remember { mutableIntStateOf(0) }
     val totalInitial = remember(exercises) { exercises.size.coerceAtLeast(1) }
@@ -211,6 +216,12 @@ fun LessonRunnerScreen(
         }
 
         LaunchedEffect(Unit) {
+            ByteHapticEngine.performMoodReaction(
+                context = context,
+                fallbackHaptic = haptic,
+                mood = ByteMood.PROUD,
+                isTap = false
+            )
             ArcadeSoundEngine.play(SoundCue.BOSS_VICTORY)
         }
 
@@ -502,12 +513,29 @@ fun LessonRunnerScreen(
                                     combo += 1
                                     if (currentIndex < totalInitial) firstTryCorrect += 1
                                     if (certainMode) calibratedBonusXp += 10L
-                                    ArcadeSoundEngine.play(
-                                        if (combo >= 2) SoundCue.COMBO_UP else SoundCue.CORRECT,
-                                        combo
+                                    val answerMood = when {
+                                        certainMode -> ByteMood.PROUD
+                                        combo >= 2 -> ByteMood.HYPED
+                                        else -> ByteMood.CHEERFUL
+                                    }
+                                    ByteHapticEngine.performCorrectAnswer(
+                                        context = context,
+                                        fallbackHaptic = haptic,
+                                        combo = combo,
+                                        calibratedProof = certainMode
+                                    )
+                                    ArcadeSoundEngine.playMoodReaction(
+                                        mood = answerMood,
+                                        isTap = false,
+                                        comboStep = combo
                                     )
                                 } else {
                                     combo = 0
+                                    ByteHapticEngine.performWrongAnswer(
+                                        context = context,
+                                        fallbackHaptic = haptic,
+                                        highStakes = isBoss || hearts <= 1L
+                                    )
                                     ArcadeSoundEngine.play(SoundCue.WRONG)
                                     if (mode == LessonMode.STANDARD_PATH || isBoss) {
                                         hearts = (hearts - 1L).coerceAtLeast(0L)

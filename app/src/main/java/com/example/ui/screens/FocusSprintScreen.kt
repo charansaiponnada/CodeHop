@@ -60,11 +60,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import com.example.BuildConfig
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
+import com.example.audio.ByteHapticEngine
 import com.example.audio.SoundCue
 import com.example.data.HabitState
 import com.example.domain.ByteEmotionEngine
@@ -110,6 +112,7 @@ fun FocusHubScreen(
     onUpdateFocusIntention: (String) -> Unit,
     onStartSprint: (minutes: Int, scope: FocusScope, strictZen: Boolean) -> Unit
 ) {
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var selectedMinutes by remember { mutableIntStateOf(data.profile.dailyMinutes.toInt().coerceIn(3, 15)) }
     var selectedScope by remember { mutableStateOf(FocusScope.WEAK_SPOTS) }
@@ -164,8 +167,8 @@ fun FocusHubScreen(
                         focusTapCount += 1
                         val poses = ByteActionPose.entries
                         focusPose = poses[(poses.indexOf(focusPose) + 1) % poses.size]
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        ArcadeSoundEngine.play(SoundCue.TAP)
+                        ByteHapticEngine.performMoodReaction(context, haptic, ByteMood.CALM_ZEN, isTap = true)
+                        ArcadeSoundEngine.playMoodReaction(ByteMood.CALM_ZEN, isTap = true)
                     }
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
@@ -414,6 +417,8 @@ fun ActiveFocusSprintScreen(
     onExit: () -> Unit,
     onComplete: (minutesCompleted: Int, earnedXp: Long, outcomes: List<ExerciseOutcome>) -> Unit
 ) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     BackHandler { onExit() }
 
     DisposableEffect(strictZen) {
@@ -683,10 +688,16 @@ fun ActiveFocusSprintScreen(
                                 if (right) {
                                     rollingStreak += 1
                                     recentMisses = 0
-                                    ArcadeSoundEngine.play(SoundCue.CORRECT)
+                                    ByteHapticEngine.performCorrectAnswer(context, haptic, combo = rollingStreak)
+                                    ArcadeSoundEngine.playMoodReaction(
+                                        mood = if (rollingStreak >= 3) ByteMood.HYPED else ByteMood.CALM_ZEN,
+                                        isTap = false,
+                                        comboStep = rollingStreak
+                                    )
                                 } else {
                                     rollingStreak = 0
                                     recentMisses += 1
+                                    ByteHapticEngine.performWrongAnswer(context, haptic, highStakes = false)
                                     ArcadeSoundEngine.play(SoundCue.WRONG)
                                 }
                                 feedback = right

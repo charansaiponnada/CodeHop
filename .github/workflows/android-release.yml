@@ -12,15 +12,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-release-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-release:
-    name: Test, Sign & Publish Production APK
+  # Stage 1: Verify code, accept SDK licenses, and run JVM + Robolectric tests
+  verify-and-test:
+    name: "Stage 1: Verify & Test"
     runs-on: ubuntu-latest
 
     steps:
@@ -33,27 +34,97 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK & Accept Licenses
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: "13114758"
-
       - name: Accept Android SDK Licenses
         run: |
-          if [ -n "$ANDROID_HOME" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
-            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-            if [ -n "$SDKMANAGER" ]; then
-              yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-            fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "Android SDK not found at $SDK_ROOT"
+            exit 1
           fi
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+
+          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+          test -f "$SDK_ROOT/licenses/android-sdk-license"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Ensure Gradle wrapper is ready
+      - name: Prepare Gradle wrapper & debug keystore
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            echo "gradle-wrapper.jar missing; regenerating wrapper for 9.3.1"
+            gradle wrapper --gradle-version 9.3.1
+          fi
+          chmod +x ./gradlew
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            tr -d '[:space:]' < debug.keystore.base64 | base64 --decode > debug.keystore
+          fi
+
+      - name: Run Unit & Robolectric Tests
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
+
+  # Stage 2: Build, sign, and verify the production release APK
+  build-release:
+    name: "Stage 2: Build & Sign Release APK"
+    needs: [verify-and-test]
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      artifact_name: ${{ steps.meta.outputs.artifact_name }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Accept Android SDK Licenses
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "Android SDK not found at $SDK_ROOT"
+            exit 1
+          fi
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+
+          (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+          test -f "$SDK_ROOT/licenses/android-sdk-license"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Gradle wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
             gradle wrapper --gradle-version 9.3.1
           fi
           chmod +x ./gradlew
@@ -64,9 +135,6 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ] && [ ! -f app/google-services.json ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n' | base64 --decode > app/google-services.json
-            echo "Decoded app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
-          elif [ ! -f app/google-services.json ]; then
-            echo "app/google-services.json not present; building offline-ready production APK."
           fi
 
       - name: Prepare production release signing keystore
@@ -86,7 +154,6 @@ jobs:
                 SRC_ALIAS=$(keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F, '/PrivateKeyEntry/{print $1; exit}')
               fi
               if [ -n "$SRC_ALIAS" ] && [ "$SRC_ALIAS" != "upload" ]; then
-                echo "Normalizing keystore alias '$SRC_ALIAS' -> 'upload' for release signing."
                 keytool -changealias -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$SRC_ALIAS" -destalias upload -keypass "$KEY_PASSWORD"
               fi
             fi
@@ -94,8 +161,6 @@ jobs:
             echo "KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=${STORE_PASSWORD}" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=${KEY_PASSWORD}" >> "$GITHUB_ENV"
-            echo "signing_source=secret" >> "$GITHUB_OUTPUT"
-            echo "Using configured production upload keystore from GitHub Secrets."
           else
             CI_PASS="codehop-ci-release-key"
             rm -f "$KEYSTORE_FILE"
@@ -112,13 +177,9 @@ jobs:
             echo "KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=${CI_PASS}" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=${CI_PASS}" >> "$GITHUB_ENV"
-            echo "signing_source=ephemeral" >> "$GITHUB_OUTPUT"
             echo "::warning::RELEASE_KEYSTORE_BASE64 not set; generated ephemeral upload keystore for production APK signing."
           fi
           test -s "$KEYSTORE_FILE"
-
-      - name: Run Unit & Robolectric Tests
-        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build Production Release APK
         run: ./gradlew assembleRelease --no-daemon --stacktrace
@@ -128,6 +189,7 @@ jobs:
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
           TAG="v1.0.${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
+          ARTIFACT_NAME="codehop-production-apk-${TAG}"
           mkdir -p release-artifacts
 
           SRC_APK="app/build/outputs/apk/release/app-release.apk"
@@ -146,24 +208,40 @@ jobs:
 
           cp "$SRC_APK" "$DEST_APK"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
           echo "apk_path=${DEST_APK}" >> "$GITHUB_OUTPUT"
 
       - name: Upload Production APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: codehop-production-apk-${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.artifact_name }}
           path: ${{ steps.meta.outputs.apk_path }}
 
+  # Stage 3: Publish the verified production APK to GitHub Releases
+  publish-release:
+    name: "Stage 3: Publish Production Release"
+    needs: [build-release]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Verified Production APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build-release.outputs.artifact_name }}
+          path: release-artifacts
+
       - name: Publish Production GitHub Release
-        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: CodeHop ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ needs.build-release.outputs.tag }}
+          name: CodeHop ${{ needs.build-release.outputs.tag }}
           generate_release_notes: true
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
-          files: ${{ steps.meta.outputs.apk_path }}
+          files: release-artifacts/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
