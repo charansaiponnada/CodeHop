@@ -5,14 +5,22 @@ on:
     branches:
       - main
       - master
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-release:
-    name: Build Production APK & Publish GitHub Release
+    name: Test, Sign & Publish Production APK
     runs-on: ubuntu-latest
 
     steps:
@@ -25,18 +33,37 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Set up Android SDK & Accept Licenses
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "13114758"
+
+      - name: Accept Android SDK Licenses
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+            if [ -n "$SDKMANAGER" ]; then
+              yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            fi
+          fi
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
+      - name: Ensure Gradle wrapper is ready
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "gradle-wrapper.jar missing; regenerating wrapper for 9.3.1"
+            gradle wrapper --gradle-version 9.3.1
+          fi
+          chmod +x ./gradlew
 
       - name: Optional Firebase google-services.json
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ] && [ ! -f app/google-services.json ]; then
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n' | base64 --decode > app/google-services.json
             echo "Decoded app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
           elif [ ! -f app/google-services.json ]; then
             echo "app/google-services.json not present; building offline-ready production APK."
@@ -48,10 +75,22 @@ jobs:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           KEYSTORE_FILE="${{ github.workspace }}/my-upload-key.jks"
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+            if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias upload >/dev/null 2>&1; then
+              SRC_ALIAS="$KEY_ALIAS"
+              if [ -z "$SRC_ALIAS" ]; then
+                SRC_ALIAS=$(keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" 2>/dev/null | awk -F, '/PrivateKeyEntry/{print $1; exit}')
+              fi
+              if [ -n "$SRC_ALIAS" ] && [ "$SRC_ALIAS" != "upload" ]; then
+                echo "Normalizing keystore alias '$SRC_ALIAS' -> 'upload' for release signing."
+                keytool -changealias -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias "$SRC_ALIAS" -destalias upload -keypass "$KEY_PASSWORD"
+              fi
+            fi
+            keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias upload >/dev/null
             echo "KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
             echo "STORE_PASSWORD=${STORE_PASSWORD}" >> "$GITHUB_ENV"
             echo "KEY_PASSWORD=${KEY_PASSWORD}" >> "$GITHUB_ENV"
@@ -78,10 +117,13 @@ jobs:
           fi
           test -s "$KEYSTORE_FILE"
 
-      - name: Build Production Release APK
-        run: ./gradlew assembleRelease --no-daemon
+      - name: Run Unit & Robolectric Tests
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Prepare release metadata and production APK
+      - name: Build Production Release APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Verify Signed Production APK & Prepare Artifact
         id: meta
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
@@ -93,7 +135,13 @@ jobs:
 
           if [ ! -f "$SRC_APK" ]; then
             echo "Expected production APK not found at $SRC_APK"
+            ls -la app/build/outputs/apk/release/ || true
             exit 1
+          fi
+
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose "$SRC_APK"
           fi
 
           cp "$SRC_APK" "$DEST_APK"
@@ -107,6 +155,7 @@ jobs:
           path: ${{ steps.meta.outputs.apk_path }}
 
       - name: Publish Production GitHub Release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -114,6 +163,7 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: false
+          fail_on_unmatched_files: true
           files: ${{ steps.meta.outputs.apk_path }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

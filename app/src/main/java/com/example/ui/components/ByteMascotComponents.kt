@@ -757,17 +757,10 @@ fun ByteCompanionStrip(
                             .background(moodColor)
                     )
                     Text(
-                        text = snapshot.moodTag,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = snapshot.mood.label,
+                        style = MaterialTheme.typography.labelMedium,
                         color = moodColor
                     )
-                    if (interactive && !compact) {
-                        Text(
-                            text = "· TAP BYTE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = mutedColor
-                        )
-                    }
                 }
                 Spacer(Modifier.height(2.dp))
                 AnimatedContent(
@@ -834,8 +827,8 @@ fun BytePortraitCard(
                     )
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        text = mood.tag,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = mood.label,
+                        style = MaterialTheme.typography.labelMedium,
                         color = PureWhite
                     )
                 }

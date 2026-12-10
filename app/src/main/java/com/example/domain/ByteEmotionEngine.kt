@@ -5,9 +5,42 @@ import com.example.R
 import com.example.data.HabitState
 import com.example.data.firebase.UserProfile
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+
+/**
+ * Local clock phase driving Byte's time-of-day mood, greeting, and workbench atmosphere.
+ */
+enum class DayTimePhase(
+    val code: String,
+    val label: String
+) {
+    MORNING("AM", "Morning"),
+    AFTERNOON("DAY", "Afternoon"),
+    EVENING("EVE", "Evening"),
+    NIGHT("LATE", "Late Night");
+
+    companion object {
+        fun fromHour(hourOfDay: Int): DayTimePhase = when (hourOfDay) {
+            in 5..11 -> MORNING
+            in 12..16 -> AFTERNOON
+            in 17..21 -> EVENING
+            else -> NIGHT
+        }
+
+        fun current(): DayTimePhase {
+            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            return fromHour(hour)
+        }
+
+        fun formattedLocalClock(): String {
+            val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+            return sdf.format(Date(System.currentTimeMillis()))
+        }
+    }
+}
 
 /**
  * 9 distinct emotional states for Byte, CodeHop's coding frog companion.
@@ -69,11 +102,12 @@ data class ByteEmotionSnapshot(
     val moodTag: String,
     val caption: String,
     @DrawableRes val portraitResId: Int = mood.portraitResId,
-    val pokeCaptions: List<String> = emptyList()
+    val pokeCaptions: List<String> = emptyList(),
+    val timePhase: DayTimePhase = DayTimePhase.current()
 )
 
 /**
- * 100% deterministic, AI-free emotion resolver mapping live app telemetry
+ * 100% deterministic, AI-free emotion resolver mapping live app telemetry and local time
  * into Byte's emotional states, expressions, and short companion lines.
  */
 object ByteEmotionEngine {
@@ -88,19 +122,24 @@ object ByteEmotionEngine {
     fun resolveHomeMood(
         profile: UserProfile,
         habitState: HabitState,
-        isFocusMode: Boolean
+        isFocusMode: Boolean,
+        hourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     ): ByteEmotionSnapshot {
         val todayCount = habitState.dailyActivity[todayUtcKey()] ?: 0
+        val phase = DayTimePhase.fromHour(hourOfDay)
 
         if (isFocusMode) {
+            val focusLine = when (phase) {
+                DayTimePhase.MORNING -> "Quiet morning session — build one clean mental model first."
+                DayTimePhase.AFTERNOON -> if (todayCount > 0) "Steady afternoon rhythm. Stay with your active goal." else "Midday deep focus ready. Zero noise."
+                DayTimePhase.EVENING -> "Calm evening review — reinforce today's invariants before rest."
+                DayTimePhase.NIGHT -> "Low-glare late session — one short drill, zero burnout."
+            }
             return ByteEmotionSnapshot(
-                mood = ByteMood.CALM_ZEN,
-                moodTag = "ZEN // GOAL",
-                caption = if (todayCount > 0) {
-                    "Steady rhythm today. Stay with your next milestone."
-                } else {
-                    "Quiet workspace ready. One focused step at a time."
-                },
+                mood = if (phase == DayTimePhase.NIGHT && todayCount == 0) ByteMood.SLEEPY else ByteMood.CALM_ZEN,
+                moodTag = "ZEN · ${phase.label.uppercase()}",
+                caption = focusLine,
+                timePhase = phase,
                 pokeCaptions = listOf(
                     "Breathe in, trace the logic, breathe out.",
                     "Zero noise. Just clean mental models.",
@@ -113,7 +152,8 @@ object ByteEmotionEngine {
             profile.hearts <= 1L -> ByteEmotionSnapshot(
                 mood = ByteMood.ENCOURAGING,
                 moodTag = "LOW HEARTS",
-                caption = "Down to ${profile.hearts} heart. Tap Hearts for a free 60s Rescue refill!",
+                caption = "Down to ${profile.hearts} heart. Tap Hearts for a free 60s Rescue refill.",
+                timePhase = phase,
                 pokeCaptions = listOf(
                     "Mistakes are data. Rescue drills refill all 5 hearts free.",
                     "Focus Sprint never drops hearts — great for warming up."
@@ -121,43 +161,53 @@ object ByteEmotionEngine {
             )
 
             todayCount >= 3 || profile.streakDays >= 5L -> ByteEmotionSnapshot(
-                mood = ByteMood.HYPED,
-                moodTag = if (profile.streakDays >= 2L) "STREAK ${profile.streakDays}D" else "MOMENTUM",
-                caption = if (profile.streakDays >= 2L) {
-                    "${profile.streakDays}-day streak burning bright. Ready to push higher?"
-                } else {
-                    "$todayCount sessions logged today. Byte is fired up!"
+                mood = if (phase == DayTimePhase.NIGHT) ByteMood.PROUD else ByteMood.HYPED,
+                moodTag = if (profile.streakDays >= 2L) "${profile.streakDays}D STREAK · ${phase.code}" else "MOMENTUM · ${phase.code}",
+                caption = when {
+                    phase == DayTimePhase.NIGHT -> "Strong work today (${profile.streakDays}d streak). Wrap cleanly tonight."
+                    profile.streakDays >= 2L -> "${profile.streakDays}-day streak active this ${phase.label.lowercase()}. Ready for the next node?"
+                    else -> "$todayCount sessions logged today. Workbench is running hot."
                 },
+                timePhase = phase,
                 pokeCaptions = listOf(
-                    "Keep the combo rolling — try an Invariant Tower climb!",
+                    "Keep the combo rolling — try an Invariant Tower climb.",
                     "Your mental models are getting sharper every session.",
-                    "High voltage! Boss Exams grant 2x XP."
+                    "Boss Exams grant 2x XP when you're ready."
                 )
             )
 
-            todayCount == 0 && profile.lessonsCompletedTotal > 0L -> ByteEmotionSnapshot(
-                mood = ByteMood.SLEEPY,
-                moodTag = "WELCOME BACK",
-                caption = "Byte just woke up. Let's run a 3-minute warm-up to spark today's streak.",
-                pokeCaptions = listOf(
-                    "Yawn... one quick drill and I'm wide awake!",
-                    "Even 3 minutes today keeps your memory curve high.",
-                    "Tap Run Drill below and let's hop back in."
+            (phase == DayTimePhase.NIGHT && todayCount == 0) ||
+                (todayCount == 0 && profile.lessonsCompletedTotal > 0L && phase == DayTimePhase.MORNING) ->
+                ByteEmotionSnapshot(
+                    mood = ByteMood.SLEEPY,
+                    moodTag = "${phase.label.uppercase()} · WARM UP",
+                    caption = if (phase == DayTimePhase.NIGHT) {
+                        "Late night session — run one calm 3-minute review before calling it."
+                    } else {
+                        "Good morning. One 3-minute warm-up wakes up today's streak."
+                    },
+                    timePhase = phase,
+                    pokeCaptions = listOf(
+                        "One short drill locks today's habit tile in place.",
+                        "Even 3 minutes keeps your SM-2 retention curve high.",
+                        "Tap Run Drill below whenever you're ready."
+                    )
                 )
-            )
 
             else -> ByteEmotionSnapshot(
-                mood = ByteMood.CHEERFUL,
-                moodTag = "BYTE // READY",
-                caption = if (todayCount > 0) {
-                    "Nice momentum today! Pick the next node when ready."
-                } else {
-                    "Ready to hop? Every 3-minute drill builds real intuition."
+                mood = if (phase == DayTimePhase.EVENING) ByteMood.CALM_ZEN else ByteMood.CHEERFUL,
+                moodTag = "${phase.label.uppercase()} · READY",
+                caption = when (phase) {
+                    DayTimePhase.MORNING -> "Morning session ready. 3 minutes sharpens core CS instincts."
+                    DayTimePhase.AFTERNOON -> if (todayCount > 0) "Good midday pace. Pick the next node when ready." else "Afternoon workbench ready — trace a lesson or lab."
+                    DayTimePhase.EVENING -> if (todayCount > 0) "Solid evening progress. Consolidate one weak spot." else "Evening check-in — keep your streak alive in 3 minutes."
+                    DayTimePhase.NIGHT -> "Quiet late-night pass. One focused drill keeps today green."
                 },
+                timePhase = phase,
                 pokeCaptions = listOf(
-                    "Ribbit. Always check boundary cases before hitting Run.",
-                    "Tap the Focus pill anytime for a calm, distraction-free view.",
-                    "Stuck on a drill? Open Mental Model for a clean hint."
+                    "Always verify boundary inputs (0, 1, empty) before running.",
+                    "Toggle Focus in the header anytime for a quiet workspace.",
+                    "Open Studio on the right to inspect Byte's MK builds."
                 )
             )
         }

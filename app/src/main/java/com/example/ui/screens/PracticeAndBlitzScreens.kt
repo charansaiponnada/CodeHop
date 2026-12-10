@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Stairs
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
@@ -207,9 +207,9 @@ fun PracticeHubScreen(
             item {
                 Column {
                     Text(
-                        text = "BRAIN PUZZLES",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = "Brain puzzles",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Row(
@@ -217,7 +217,6 @@ fun PracticeHubScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         PracticePuzzleTile(
-                            indexCode = "01",
                             title = "Wordle",
                             subtitle = "5-letter CS",
                             icon = Icons.Default.GridView,
@@ -226,7 +225,6 @@ fun PracticeHubScreen(
                             testTag = "practice_open_wordle_btn"
                         )
                         PracticePuzzleTile(
-                            indexCode = "02",
                             title = "War Room",
                             subtitle = "Incidents",
                             icon = Icons.Default.AutoStories,
@@ -235,7 +233,6 @@ fun PracticeHubScreen(
                             testTag = "practice_open_story_btn"
                         )
                         PracticePuzzleTile(
-                            indexCode = "03",
                             title = "Bit Logic",
                             subtitle = "4-bit ALU",
                             icon = Icons.Default.Memory,
@@ -251,9 +248,9 @@ fun PracticeHubScreen(
             item {
                 Column {
                     Text(
-                        text = "ENGINEERING LABS",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = "Engineering labs",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Surface(
@@ -273,7 +270,7 @@ fun PracticeHubScreen(
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                             PracticeLabRow(
-                                icon = Icons.Default.ShowChart,
+                                icon = Icons.AutoMirrored.Filled.ShowChart,
                                 tag = "O(N)",
                                 title = "Big-O Growth Lab",
                                 subtitle = "Interactive n-slider curves & latency math",
@@ -773,7 +770,6 @@ fun TimedBlitzScreen(
 
 @Composable
 private fun PracticePuzzleTile(
-    indexCode: String,
     title: String,
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -790,23 +786,12 @@ private fun PracticePuzzleTile(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = indexCode,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp)
+            )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = title,

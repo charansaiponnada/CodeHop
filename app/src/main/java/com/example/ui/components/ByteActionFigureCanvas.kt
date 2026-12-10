@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,10 +29,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.domain.ByteCraftTier
 import com.example.domain.ByteMood
+import com.example.domain.DayTimePhase
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.BorderShadow
 import com.example.ui.theme.CobaltPrimary
@@ -78,16 +81,28 @@ fun ByteActionFigureCanvas(
     calmMode: Boolean = false,
     celebrationBoost: Boolean = false,
     actionPose: ByteActionPose = ByteActionPose.CRAFT,
+    timePhase: DayTimePhase = DayTimePhase.current(),
+    streakDays: Int = 0,
     actionTrigger: Int = 0,
-    darkSurface: Boolean = false
+    darkSurface: Boolean? = null
 ) {
+    val isDark = darkSurface ?: (MaterialTheme.colorScheme.background.luminance() < 0.4f)
     val infinite = rememberInfiniteTransition(label = "byte_action_figure_loop")
+    val slowMotion = calmMode || timePhase == DayTimePhase.NIGHT
 
     val breathPhase by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(if (calmMode) 3600 else 1700, easing = FastOutSlowInEasing),
+            animation = tween(
+                when {
+                    calmMode -> 4000
+                    timePhase == DayTimePhase.NIGHT -> 3400
+                    timePhase == DayTimePhase.EVENING -> 2400
+                    else -> 1700
+                },
+                easing = FastOutSlowInEasing
+            ),
             repeatMode = RepeatMode.Reverse
         ),
         label = "figure_breath"
@@ -97,7 +112,14 @@ fun ByteActionFigureCanvas(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(if (calmMode) 4200 else 1150, easing = FastOutSlowInEasing),
+            animation = tween(
+                when {
+                    slowMotion -> 4200
+                    timePhase == DayTimePhase.EVENING -> 1900
+                    else -> 1150
+                },
+                easing = FastOutSlowInEasing
+            ),
             repeatMode = RepeatMode.Reverse
         ),
         label = "figure_craft_arm"
@@ -166,10 +188,10 @@ fun ByteActionFigureCanvas(
         }
     }
 
-    val plateBg = if (darkSurface) FocusSurface else PureWhite
-    val plateBorder = if (darkSurface) FocusBorder else SoftBorder
-    val benchTop = if (darkSurface) CodeBorder else BorderShadow
-    val benchLeg = if (darkSurface) FocusBorder else InkPrimary.copy(alpha = 0.65f)
+    val plateBg = if (isDark) FocusSurface else PureWhite
+    val plateBorder = if (isDark) FocusBorder else SoftBorder
+    val benchTop = if (isDark) CodeBorder else BorderShadow
+    val benchLeg = if (isDark) FocusBorder else InkPrimary.copy(alpha = 0.65f)
     val accent = if (calmMode) FocusTeal else EmeraldPrimary
 
     Canvas(
@@ -182,6 +204,81 @@ fun ByteActionFigureCanvas(
         val w = size.width
         val h = size.height
         val floorY = h * 0.87f
+
+        // 0. Dynamic time-of-day backdrop horizon & celestial dial (AM -> DAY -> EVE -> LATE)
+        val sunColor = when (timePhase) {
+            DayTimePhase.MORNING -> AmberGold
+            DayTimePhase.AFTERNOON -> EmeraldPrimary
+            DayTimePhase.EVENING -> FocusTeal
+            DayTimePhase.NIGHT -> CobaltPrimary
+        }
+        val dialX = when (timePhase) {
+            DayTimePhase.MORNING -> w * 0.62f
+            DayTimePhase.AFTERNOON -> w * 0.72f
+            DayTimePhase.EVENING -> w * 0.82f
+            DayTimePhase.NIGHT -> w * 0.88f
+        }
+        val dialY = when (timePhase) {
+            DayTimePhase.MORNING -> h * 0.25f
+            DayTimePhase.AFTERNOON -> h * 0.16f
+            DayTimePhase.EVENING -> h * 0.24f
+            DayTimePhase.NIGHT -> h * 0.20f
+        }
+        drawLine(
+            color = plateBorder.copy(alpha = 0.55f),
+            start = Offset(w * 0.54f, h * 0.28f),
+            end = Offset(w * 0.94f, h * 0.28f),
+            strokeWidth = 1f
+        )
+        if (timePhase == DayTimePhase.NIGHT) {
+            // Crisp geometric crescent moon + 3 quiet star points at Late Night
+            val moonR = h * 0.055f
+            drawCircle(
+                color = sunColor.copy(alpha = 0.18f),
+                radius = moonR * 1.65f,
+                center = Offset(dialX, dialY)
+            )
+            drawCircle(
+                color = SunburstYellow.copy(alpha = 0.88f),
+                radius = moonR,
+                center = Offset(dialX, dialY)
+            )
+            drawCircle(
+                color = plateBg,
+                radius = moonR * 0.82f,
+                center = Offset(dialX + moonR * 0.42f, dialY - moonR * 0.14f)
+            )
+            val starAlpha = 0.35f + breathPhase * 0.45f
+            drawCircle(color = SunburstYellow.copy(alpha = starAlpha), radius = 1.8f, center = Offset(w * 0.58f, h * 0.15f))
+            drawCircle(color = FocusTeal.copy(alpha = starAlpha * 0.85f), radius = 1.6f, center = Offset(w * 0.71f, h * 0.12f))
+            drawCircle(color = SunburstYellow.copy(alpha = starAlpha * 0.75f), radius = 1.4f, center = Offset(w * 0.79f, h * 0.19f))
+        } else {
+            drawCircle(
+                color = sunColor.copy(alpha = 0.16f + breathPhase * 0.06f),
+                radius = h * 0.088f,
+                center = Offset(dialX, dialY)
+            )
+            drawCircle(
+                color = sunColor,
+                radius = h * 0.034f,
+                center = Offset(dialX, dialY)
+            )
+            if (timePhase == DayTimePhase.MORNING) {
+                // Crisp rising sun rays in Morning
+                for (deg in listOf(-150.0, -90.0, -30.0)) {
+                    val rad = deg * PI / 180.0
+                    val r1 = h * 0.055f
+                    val r2 = h * 0.095f
+                    drawLine(
+                        color = AmberGold.copy(alpha = 0.55f),
+                        start = Offset(dialX + (cos(rad) * r1).toFloat(), dialY + (sin(rad) * r1).toFloat()),
+                        end = Offset(dialX + (cos(rad) * r2).toFloat(), dialY + (sin(rad) * r2).toFloat()),
+                        strokeWidth = 1.8f,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
 
         // 1. Subtle technical ruler floor line & calibration ticks
         drawLine(
@@ -203,23 +300,69 @@ fun ByteActionFigureCanvas(
             )
         }
 
-        // 2. Collector's Action-Figure Pedestal (left)
+        // 2. Collector's Action-Figure Pedestal (left) + Rhythmic Focus Breathing Rings
         val figureCx = w * 0.28f
         val pedW = w * 0.28f
         val pedH = h * 0.085f
+
+        if (calmMode || mood == ByteMood.CALM_ZEN) {
+            // Rhythmic Focus Mode breathing aura expanding & contracting smoothly behind Byte
+            val breathCenter = Offset(figureCx, floorY - h * 0.38f)
+            val outerR = minOf(w, h) * (0.28f + breathPhase * 0.14f)
+            val innerR = minOf(w, h) * (0.18f + breathPhase * 0.10f)
+            drawCircle(
+                color = FocusTeal.copy(alpha = 0.08f + breathPhase * 0.09f),
+                radius = outerR,
+                center = breathCenter
+            )
+            drawCircle(
+                color = FocusTeal.copy(alpha = 0.26f + breathPhase * 0.28f),
+                radius = outerR,
+                center = breathCenter,
+                style = Stroke(width = 1.6f)
+            )
+            drawCircle(
+                color = FocusTeal.copy(alpha = 0.18f + (1f - breathPhase) * 0.22f),
+                radius = innerR,
+                center = breathCenter,
+                style = Stroke(width = 1.4f)
+            )
+        }
+
         drawRoundRect(
             color = FocusBorder,
             topLeft = Offset(figureCx - pedW * 0.5f, floorY - pedH),
             size = Size(pedW, pedH),
             cornerRadius = CornerRadius(6f, 6f)
         )
-        // Collector accent LED strip on pedestal front
-        drawRoundRect(
-            color = accent,
-            topLeft = Offset(figureCx - pedW * 0.34f, floorY - pedH * 0.52f),
-            size = Size(pedW * 0.68f, pedH * 0.22f),
-            cornerRadius = CornerRadius(3f, 3f)
-        )
+        // Collector accent LED strip / Streak pips on pedestal front
+        val ledColor = when {
+            burstProgress.value > 0.05f -> SunburstYellow
+            streakDays >= 3 && !calmMode -> AmberGold
+            else -> accent
+        }
+        if (streakDays > 0 && !calmMode) {
+            val litPips = streakDays.coerceIn(1, 5)
+            val pipCount = 5
+            val pipGap = pedW * 0.14f
+            val startX = figureCx - ((pipCount - 1) * pipGap) * 0.5f
+            val pipY = floorY - pedH * 0.44f
+            for (i in 0 until pipCount) {
+                val lit = i < litPips
+                drawCircle(
+                    color = if (lit) ledColor else plateBorder.copy(alpha = 0.35f),
+                    radius = if (lit) pedH * 0.18f else pedH * 0.13f,
+                    center = Offset(startX + i * pipGap, pipY)
+                )
+            }
+        } else {
+            drawRoundRect(
+                color = ledColor,
+                topLeft = Offset(figureCx - pedW * 0.34f, floorY - pedH * 0.52f),
+                size = Size(pedW * 0.68f, pedH * 0.22f),
+                cornerRadius = CornerRadius(3f, 3f)
+            )
+        }
 
         // 3. Industrial Workbench Table (right)
         val benchLeft = w * 0.49f
@@ -333,9 +476,10 @@ fun ByteActionFigureCanvas(
         drawJointPin(leftShoulder, unitW * 0.046f)
         drawJointPin(leftElbow, unitW * 0.038f)
 
-        // Articulated Torso + crisp dark contour + Waist Swivel
-        val torsoW = unitW * 0.42f
-        val torsoH = unit * 0.30f
+        // Articulated Torso + crisp dark contour + rhythmic breathing chest expansion
+        val breathScale = if (calmMode) 1f + (breathPhase - 0.5f) * 0.09f else 1f + (breathPhase - 0.5f) * 0.03f
+        val torsoW = unitW * 0.42f * breathScale
+        val torsoH = unit * 0.30f * (1f + (breathPhase - 0.5f) * (if (calmMode) 0.06f else 0.02f))
         drawRoundRect(
             color = SuccessMintDark,
             topLeft = Offset(figureCx - torsoW * 0.5f - 1.5f, torsoTopY - 1.5f),
@@ -511,10 +655,45 @@ fun ByteActionFigureCanvas(
             }
         }
 
-        // 9. Action-tap / Upgrade calibration burst ticks around the workbench
+        // 9. Action-tap reaction burst around Byte's head & workbench + Streak/Sleepy ambient emotes
+        if (!calmMode && (streakDays >= 3 || mood == ByteMood.HYPED || mood == ByteMood.PROUD)) {
+            val emberY = headCy - unit * 0.36f - breathPhase * unit * 0.09f
+            val emberX = figureCx - unitW * 0.28f
+            val emberR = unit * 0.042f
+            val diamond = Path().apply {
+                moveTo(emberX, emberY - emberR)
+                lineTo(emberX + emberR * 0.72f, emberY)
+                lineTo(emberX, emberY + emberR)
+                lineTo(emberX - emberR * 0.72f, emberY)
+                close()
+            }
+            drawPath(diamond, color = AmberGold.copy(alpha = 0.62f + breathPhase * 0.32f))
+        } else if (mood == ByteMood.SLEEPY && !calmMode) {
+            // Subtle floating rest pulse dots drifting upward in sleepy/late-night mode
+            val drift = breathPhase * unit * 0.14f
+            drawCircle(
+                color = CobaltPrimary.copy(alpha = 0.55f - breathPhase * 0.3f),
+                radius = unit * 0.025f,
+                center = Offset(figureCx - unitW * 0.24f, headCy - unit * 0.30f - drift)
+            )
+            drawCircle(
+                color = CobaltPrimary.copy(alpha = 0.38f - breathPhase * 0.2f),
+                radius = unit * 0.018f,
+                center = Offset(figureCx - unitW * 0.30f, headCy - unit * 0.38f - drift * 1.2f)
+            )
+        }
+
         if (burstProgress.value > 0.02f && burstProgress.value < 0.98f) {
             val p = burstProgress.value
             val alpha = (1f - p).coerceIn(0f, 1f)
+            // Reaction shockwave & spark ticks directly around Byte on tap
+            val headBurstCenter = Offset(figureCx, headCy - unit * 0.08f)
+            drawCircle(
+                color = accent.copy(alpha = alpha * 0.55f),
+                radius = unit * (0.28f + p * 0.26f),
+                center = headBurstCenter,
+                style = Stroke(width = 2.2f)
+            )
             val burstCenter = Offset(benchCx, benchSurfaceY - h * 0.18f)
             val r1 = unit * (0.12f + p * 0.24f)
             val r2 = unit * (0.20f + p * 0.30f)

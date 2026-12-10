@@ -303,7 +303,6 @@ fun HomePathScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             CompactArcadeTile(
-                                indexCode = "01",
                                 title = "Tower",
                                 subtitle = if (habitState.towerBestFloor > 0) "Best F${habitState.towerBestFloor}" else "Roguelite",
                                 icon = Icons.Default.Stairs,
@@ -312,7 +311,6 @@ fun HomePathScreen(
                                 testTag = "quick_mode_tower"
                             )
                             CompactArcadeTile(
-                                indexCode = "02",
                                 title = "Wordle",
                                 subtitle = "5-letter CS",
                                 icon = Icons.Default.GridView,
@@ -321,7 +319,6 @@ fun HomePathScreen(
                                 testTag = "quick_mode_wordle"
                             )
                             CompactArcadeTile(
-                                indexCode = "03",
                                 title = "War Room",
                                 subtitle = "Incidents",
                                 icon = Icons.Default.AutoStories,
@@ -763,12 +760,6 @@ fun HomePathScreen(
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                text = law.pillar.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
                                 text = law.lawTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -781,8 +772,8 @@ fun HomePathScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "RED FLAG: ${law.aiRedFlag}",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = "${law.pillar} · Watch out: ${law.aiRedFlag}",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = CoralError
                             )
                         }
@@ -929,6 +920,7 @@ private fun CleanHomeHeroCard(
                 emotion = byteSnapshot,
                 workshop = workshopState,
                 calmMode = isFocusMode,
+                streakDays = data.profile.streakDays.toInt(),
                 onOpenEvolutionShelf = onOpenWorkshopShelf,
                 testTag = "home_byte_action_figure_workbench"
             )
@@ -936,23 +928,6 @@ private fun CleanHomeHeroCard(
             Spacer(Modifier.height(12.dp))
 
             if (isFocusMode) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "GOAL // ${activeGoal.label.uppercase()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "${data.profile.dailyMinutes}M CADENCE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = FocusTeal
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.height(12.dp))
             } else {
@@ -963,8 +938,8 @@ private fun CleanHomeHeroCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "LV.${rank.level} · ${rank.title.uppercase()}",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "Level ${rank.level} · ${rank.title}",
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -984,7 +959,7 @@ private fun CleanHomeHeroCard(
                         } else {
                             Text(
                                 text = "$animatedXp/${rank.xpForNextLevel} XP",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -1006,24 +981,6 @@ private fun CleanHomeHeroCard(
                 Spacer(Modifier.height(14.dp))
             }
 
-            // Breathing primary task block
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "NEXT SESSION · ~${rec.estimatedMinutes} MIN",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "v${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.height(6.dp))
             Text(
                 text = rec.title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -1037,7 +994,17 @@ private fun CleanHomeHeroCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = if (isFocusMode) {
+                    "${activeGoal.label} · ~${rec.estimatedMinutes} min · v${BuildConfig.VERSION_NAME}"
+                } else {
+                    "~${rec.estimatedMinutes} min · v${BuildConfig.VERSION_NAME}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(14.dp))
             Tactile3DButton(
                 text = if (isFocusMode) "BEGIN ${rec.estimatedMinutes}M FOCUS DRILL" else "RUN ${rec.estimatedMinutes}M DRILL",
                 onClick = onLaunchRecommendation,
@@ -1053,7 +1020,6 @@ private fun CleanHomeHeroCard(
 
 @Composable
 private fun CompactArcadeTile(
-    indexCode: String,
     title: String,
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -1073,23 +1039,12 @@ private fun CompactArcadeTile(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.Start
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = indexCode,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp)
+            )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = title,

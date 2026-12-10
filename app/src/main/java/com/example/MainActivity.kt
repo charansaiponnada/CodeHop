@@ -1,9 +1,12 @@
 package com.example
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -59,6 +62,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.AppAppearanceMode
+import com.example.data.AppAppearanceStore
 import com.example.data.AppExperienceMode
 import com.example.data.LocalHabitStore
 import com.example.data.firebase.ProgressRepository
@@ -98,14 +103,43 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val appearanceStore = AppAppearanceStore(applicationContext)
         setContent {
-            CodeHopTheme {
+            val appearanceMode by appearanceStore.mode.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val useDarkTheme = when (appearanceMode) {
+                AppAppearanceMode.LIGHT -> false
+                AppAppearanceMode.DARK -> true
+                AppAppearanceMode.SYSTEM -> systemDark
+            }
+
+            DisposableEffect(useDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (useDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (useDarkTheme) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+                onDispose {}
+            }
+
+            CodeHopTheme(darkTheme = useDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
-                    CodeHopRoot()
+                    CodeHopRoot(
+                        appearanceMode = appearanceMode,
+                        useDarkTheme = useDarkTheme,
+                        onSelectAppearanceMode = { appearanceStore.setMode(it) }
+                    )
                 }
             }
         }
@@ -152,7 +186,11 @@ private sealed interface ActiveOverlay {
 }
 
 @Composable
-private fun CodeHopRoot() {
+private fun CodeHopRoot(
+    appearanceMode: AppAppearanceMode,
+    useDarkTheme: Boolean,
+    onSelectAppearanceMode: (AppAppearanceMode) -> Unit
+) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
     var isDemoActive by remember { mutableStateOf(false) }
 
@@ -174,6 +212,9 @@ private fun CodeHopRoot() {
                 CodeHopSessionApp(
                     sessionKey = uid,
                     isDemoMode = false,
+                    appearanceMode = appearanceMode,
+                    useDarkTheme = useDarkTheme,
+                    onSelectAppearanceMode = onSelectAppearanceMode,
                     onExitSession = { /* Handled by signOut listener */ }
                 )
             }
@@ -184,6 +225,9 @@ private fun CodeHopRoot() {
                 CodeHopSessionApp(
                     sessionKey = com.example.data.DemoLocalRepository.DEMO_UID,
                     isDemoMode = true,
+                    appearanceMode = appearanceMode,
+                    useDarkTheme = useDarkTheme,
+                    onSelectAppearanceMode = onSelectAppearanceMode,
                     onExitSession = { isDemoActive = false }
                 )
             }
@@ -202,6 +246,9 @@ private fun CodeHopRoot() {
 private fun CodeHopSessionApp(
     sessionKey: String,
     isDemoMode: Boolean,
+    appearanceMode: AppAppearanceMode,
+    useDarkTheme: Boolean,
+    onSelectAppearanceMode: (AppAppearanceMode) -> Unit,
     onExitSession: () -> Unit
 ) {
     val context = LocalContext.current
@@ -255,7 +302,7 @@ private fun CodeHopSessionApp(
         }
     }
 
-    CodeHopTheme(focusTheme = isFocusMode) {
+    CodeHopTheme(darkTheme = useDarkTheme, focusTheme = isFocusMode) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -634,6 +681,7 @@ private fun CodeHopSessionApp(
 
                                 MainTab.FOCUS -> FocusHubScreen(
                                     data = data,
+                                    habitState = habitState,
                                     customFocusIntention = habitState.customFocusIntention,
                                     onUpdateFocusIntention = { vm.updateFocusIntention(it) },
                                     onStartSprint = { mins, focusScope, zen ->
@@ -682,6 +730,8 @@ private fun CodeHopSessionApp(
                                     },
                                     isDemoMode = isDemoMode,
                                     isSaving = isSaving,
+                                    appearanceMode = appearanceMode,
+                                    onSelectAppearanceMode = onSelectAppearanceMode,
                                     onToggleSound = { vm.toggleSound() },
                                     onSelectExperienceMode = { vm.setExperienceMode(it) },
                                     onBuyStreakFreeze = { vm.buyStreakFreeze() },

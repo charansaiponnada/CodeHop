@@ -109,37 +109,6 @@ fun AuthScreen(
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Hardware spec status line
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(SuccessMint)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "CODEHOP // v${BuildConfig.VERSION_NAME}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "10 TRACKS · OFFLINE",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    Spacer(Modifier.height(20.dp))
-
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surface,
@@ -152,25 +121,36 @@ fun AuthScreen(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(196.dp)
+                                .height(210.dp)
                         )
                     }
 
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(22.dp))
 
-                    // Editorial asymmetric typographic block
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "CodeHop",
+                                style = MaterialTheme.typography.displayLarge,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(9.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(EmeraldPrimary)
+                            )
+                        }
                         Text(
-                            text = "CodeHop",
-                            style = MaterialTheme.typography.displayLarge,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(EmeraldPrimary)
+                            text = "v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp)
                         )
                     }
                     Spacer(Modifier.height(10.dp))
@@ -410,12 +390,6 @@ fun OnboardingFlowScreen(
                         when (currentStep) {
                             0 -> {
                                 Text(
-                                    text = "STEP 01 // FOCUS GOAL",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
                                     text = "Why are you training?",
                                     style = MaterialTheme.typography.headlineLarge,
                                     color = MaterialTheme.colorScheme.onBackground
@@ -467,12 +441,6 @@ fun OnboardingFlowScreen(
 
                             1 -> {
                                 Text(
-                                    text = "STEP 02 // STARTING TRACK",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
                                     text = "Pick your first track",
                                     style = MaterialTheme.typography.headlineLarge,
                                     color = MaterialTheme.colorScheme.onBackground
@@ -487,9 +455,9 @@ fun OnboardingFlowScreen(
 
                                 TrackCategory.entries.forEach { cat ->
                                     Text(
-                                        text = cat.label.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        text = cat.label,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(top = 10.dp, bottom = 8.dp)
                                     )
                                     CurriculumCatalog.tracksForCategory(cat).forEach { track ->
@@ -539,12 +507,6 @@ fun OnboardingFlowScreen(
 
                             else -> {
                                 Text(
-                                    text = "STEP 03 // CADENCE & MODE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
                                     text = "Tune your workspace",
                                     style = MaterialTheme.typography.headlineLarge,
                                     color = MaterialTheme.colorScheme.onBackground
@@ -558,9 +520,9 @@ fun OnboardingFlowScreen(
                                 Spacer(Modifier.height(18.dp))
 
                                 Text(
-                                    text = "DAILY FOCUS COMMITMENT",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = "Daily focus target",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 val targets = listOf(
@@ -593,9 +555,9 @@ fun OnboardingFlowScreen(
 
                                 Spacer(Modifier.height(22.dp))
                                 Text(
-                                    text = "WORKSPACE MODE & THEME",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = "Workspace theme",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 AppExperienceMode.entries.forEach { expMode ->

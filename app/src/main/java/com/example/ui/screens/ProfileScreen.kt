@@ -24,8 +24,11 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SelfImprovement
@@ -54,6 +57,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import com.example.data.AppAppearanceMode
 import com.example.data.AppExperienceMode
 import com.example.data.HabitState
 import com.example.data.MasteryBadge
@@ -93,6 +97,8 @@ fun ProfileScreen(
     badges: List<MasteryBadge>,
     isDemoMode: Boolean,
     isSaving: Boolean,
+    appearanceMode: AppAppearanceMode,
+    onSelectAppearanceMode: (AppAppearanceMode) -> Unit,
     onToggleSound: () -> Unit,
     onSelectExperienceMode: (AppExperienceMode) -> Unit,
     onBuyStreakFreeze: () -> Unit,
@@ -208,9 +214,75 @@ fun ProfileScreen(
                     emotion = profileByteMood,
                     workshop = workshopState,
                     calmMode = isFocusMode,
+                    streakDays = profile.streakDays.toInt(),
                     onOpenEvolutionShelf = { showWorkshopShelf = true },
                     testTag = "profile_byte_action_figure_workbench"
                 )
+            }
+
+            // Appearance selector (Light, Dark, System)
+            item {
+                val activeAccent = MaterialTheme.colorScheme.primary
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Appearance",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Choose Light, Dark, or match your device system setting.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            AppAppearanceMode.entries.forEach { mode ->
+                                val selected = appearanceMode == mode
+                                val icon = when (mode) {
+                                    AppAppearanceMode.LIGHT -> Icons.Default.LightMode
+                                    AppAppearanceMode.DARK -> Icons.Default.DarkMode
+                                    AppAppearanceMode.SYSTEM -> Icons.Default.BrightnessAuto
+                                }
+                                TactileOptionCard(
+                                    selected = selected,
+                                    onClick = { onSelectAppearanceMode(mode) },
+                                    accentColor = activeAccent,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                                    testTag = "appearance_mode_${mode.name}"
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = mode.label,
+                                            tint = if (selected) activeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            text = mode.label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // Workspace Mode & Theme Selector (Goal Focus vs Full Arcade)
@@ -223,9 +295,9 @@ fun ProfileScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "WORKSPACE MODE & THEME",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "Workspace theme",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -629,7 +701,7 @@ fun ProfileScreen(
 
                         if (showPrefsEditor) {
                             Spacer(Modifier.height(14.dp))
-                            Text("GOAL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Goal", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.height(6.dp))
                             GoalType.entries.forEach { g ->
                                 TactileOptionCard(
@@ -642,7 +714,7 @@ fun ProfileScreen(
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text("DAILY FOCUS TARGET", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Daily focus target", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(3L, 5L, 10L, 15L).forEach { m ->
@@ -659,7 +731,7 @@ fun ProfileScreen(
                                 }
                             }
                             Spacer(Modifier.height(10.dp))
-                            Text("BEST MODE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Preferred mode", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.height(6.dp))
                             PreferredMode.entries.forEach { pm ->
                                 TactileOptionCard(
@@ -841,8 +913,8 @@ fun ProfileScreen(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "CODEHOP v${BuildConfig.VERSION_NAME} // BUILD ${BuildConfig.VERSION_CODE}",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = "CodeHop v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.testTag("profile_version_label")
                 )

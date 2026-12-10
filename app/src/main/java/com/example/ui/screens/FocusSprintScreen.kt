@@ -58,15 +58,24 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import com.example.BuildConfig
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
 import com.example.audio.SoundCue
+import com.example.data.HabitState
 import com.example.domain.ByteEmotionEngine
 import com.example.domain.ByteMood
+import com.example.domain.ByteWorkshopEngine
 import com.example.domain.CurriculumCatalog
+import com.example.domain.DayTimePhase
 import com.example.domain.Exercise
 import com.example.domain.Sm2CognitiveEngine
+import com.example.ui.components.ByteActionFigureCanvas
+import com.example.ui.components.ByteActionPose
 import com.example.ui.components.ByteCompanionStrip
 import com.example.ui.components.ByteMascotCanvas
 import com.example.ui.components.BytePortraitCard
@@ -96,13 +105,28 @@ enum class FocusScope(val label: String) {
 @Composable
 fun FocusHubScreen(
     data: CodeHopDashboardData,
+    habitState: HabitState,
     customFocusIntention: String,
     onUpdateFocusIntention: (String) -> Unit,
     onStartSprint: (minutes: Int, scope: FocusScope, strictZen: Boolean) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     var selectedMinutes by remember { mutableIntStateOf(data.profile.dailyMinutes.toInt().coerceIn(3, 15)) }
     var selectedScope by remember { mutableStateOf(FocusScope.WEAK_SPOTS) }
     var strictZen by remember { mutableStateOf(true) }
+    var focusTapCount by remember { mutableIntStateOf(0) }
+    var focusPose by remember { mutableStateOf(ByteActionPose.CRAFT) }
+    var inhalePhase by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4000L)
+            inhalePhase = !inhalePhase
+        }
+    }
+    val workshopState = remember(data.profile, habitState) {
+        ByteWorkshopEngine.resolve(data.profile, habitState)
+    }
+    val timePhase = remember { DayTimePhase.current() }
     val presetIntentions = remember {
         listOf(
             "Verify invariants before trusting code",
@@ -128,40 +152,59 @@ fun FocusHubScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Interactive rhythmic breathing Byte Action-Figure stage for Focus Mode
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = FocusSurface,
+                border = BorderStroke(1.dp, FocusBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("focus_byte_breathing_stage")
+                    .clickable(role = Role.Button) {
+                        focusTapCount += 1
+                        val poses = ByteActionPose.entries
+                        focusPose = poses[(poses.indexOf(focusPose) + 1) % poses.size]
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        ArcadeSoundEngine.play(SoundCue.TAP)
+                    }
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (inhalePhase) "Breathe in · ${timePhase.label}" else "Breathe out · ${timePhase.label}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = FocusTeal
+                        )
+                        Text(
+                            text = "${workshopState.activeTier.code} · ${data.profile.streakDays}d streak",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CloudMuted
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(FocusTeal)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "FOCUS // v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CloudMuted
-                    )
+                            .fillMaxWidth()
+                            .height(148.dp)
+                    ) {
+                        ByteActionFigureCanvas(
+                            mood = ByteMood.CALM_ZEN,
+                            tier = workshopState.activeTier,
+                            visualStage = workshopState.visualStage,
+                            calmMode = true,
+                            actionPose = focusPose,
+                            timePhase = timePhase,
+                            streakDays = data.profile.streakDays.toInt(),
+                            actionTrigger = focusTapCount,
+                            darkSurface = true
+                        )
+                    }
                 }
-                Text(
-                    text = "NO HEARTS LOST",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = FocusTeal
-                )
             }
-
-            Spacer(Modifier.height(14.dp))
-
-            BytePortraitCard(
-                mood = ByteMood.CALM_ZEN,
-                contentDescription = "Byte meditating inside a calm teal focus aura",
-                height = 172.dp,
-                darkSurface = true
-            )
 
             Spacer(Modifier.height(12.dp))
 
@@ -175,11 +218,22 @@ fun FocusHubScreen(
             )
 
             Spacer(Modifier.height(14.dp))
-            Text(
-                text = "Focus Sprint",
-                style = MaterialTheme.typography.headlineLarge,
-                color = CloudText
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Focus Sprint",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = CloudText
+                )
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CloudMuted
+                )
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "Zero hearts lost. Zero leaderboard noise. Pure invariant drilling at your learning edge.",
@@ -189,9 +243,9 @@ fun FocusHubScreen(
 
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "SPRINT DURATION",
-                style = MaterialTheme.typography.labelSmall,
-                color = CloudMuted
+                text = "Duration",
+                style = MaterialTheme.typography.titleSmall,
+                color = CloudText
             )
             Spacer(Modifier.height(8.dp))
             Row(
@@ -222,9 +276,9 @@ fun FocusHubScreen(
 
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "FOCUS TARGET",
-                style = MaterialTheme.typography.labelSmall,
-                color = CloudMuted
+                text = "Focus target",
+                style = MaterialTheme.typography.titleSmall,
+                color = CloudText
             )
             Spacer(Modifier.height(8.dp))
             FocusScope.entries.forEach { scope ->
@@ -248,9 +302,9 @@ fun FocusHubScreen(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "SESSION INTENTION",
-                style = MaterialTheme.typography.labelSmall,
-                color = CloudMuted
+                text = "Intention",
+                style = MaterialTheme.typography.titleSmall,
+                color = CloudText
             )
             Spacer(Modifier.height(8.dp))
             presetIntentions.forEach { intent ->
