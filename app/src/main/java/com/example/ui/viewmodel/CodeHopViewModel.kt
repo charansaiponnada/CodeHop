@@ -3,6 +3,8 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.CodeHopRepository
+import com.example.data.HabitState
+import com.example.data.LocalHabitStore
 import com.example.data.firebase.GoalType
 import com.example.data.firebase.LessonProgressDoc
 import com.example.data.firebase.MistakeEntryDoc
@@ -11,6 +13,7 @@ import com.example.data.firebase.TopicMasteryDoc
 import com.example.data.firebase.UiState
 import com.example.data.firebase.UserProfile
 import com.example.domain.CurriculumCatalog
+import com.example.domain.CurriculumUnit
 import com.example.domain.Exercise
 import com.example.domain.LearningTrack
 import com.example.domain.LeagueTier
@@ -45,8 +48,22 @@ data class CodeHopDashboardData(
 )
 
 class CodeHopViewModel(
-    private val repository: CodeHopRepository
+    private val repository: CodeHopRepository,
+    private val habitStore: LocalHabitStore
 ) : ViewModel() {
+
+    val habitState: StateFlow<HabitState> = habitStore.state
+
+    fun last28DayKeys(): List<String> = habitStore.last28DayKeys()
+
+    fun toggleSound() {
+        val enabled = habitStore.toggleSound()
+        _transientMessage.value = if (enabled) "Arcade audio chimes enabled" else "Arcade audio muted"
+    }
+
+    fun updateFocusIntention(intention: String) {
+        habitStore.setFocusIntention(intention)
+    }
 
     private val _transientMessage = MutableStateFlow<String?>(null)
     val transientMessage: StateFlow<String?> = _transientMessage.asStateFlow()
@@ -151,6 +168,7 @@ class CodeHopViewModel(
 
     fun completeLessonSession(
         lesson: LessonNode?,
+        bossUnit: CurriculumUnit? = null,
         earnedXp: Long,
         earnedGems: Long,
         accuracy: Int,
@@ -174,7 +192,7 @@ class CodeHopViewModel(
                 lastActiveDayKey = todayKey,
                 focusMinutesTotal = profile.focusMinutesTotal,
                 blitzBestScore = profile.blitzBestScore,
-                lessonsCompletedTotal = profile.lessonsCompletedTotal + if (lesson != null) 1L else 0L
+                lessonsCompletedTotal = profile.lessonsCompletedTotal + if (lesson != null || bossUnit != null) 1L else 0L
             ).exceptionOrNull()?.let {
                 _transientMessage.value = it.localizedMessage ?: "Progress sync failed."
             }
@@ -187,8 +205,18 @@ class CodeHopViewModel(
                     lessonIndex = lesson.lessonIndex,
                     accuracy = accuracy
                 )
+            } else if (bossUnit != null) {
+                repository.upsertLessonProgress(
+                    lessonId = "boss_${bossUnit.id}",
+                    trackId = bossUnit.lessons.firstOrNull()?.trackId ?: current.activeTrack.id,
+                    unitIndex = bossUnit.unitIndex,
+                    lessonIndex = 99,
+                    accuracy = maxOf(accuracy, 95)
+                )
+                _transientMessage.value = "Boss Crown conquered for ${bossUnit.title}! +$earnedXp XP"
             }
 
+            habitStore.recordDailyActivity(todayKey)
             persistExerciseOutcomes(outcomes, current.topicMastery)
         }
     }
@@ -218,6 +246,7 @@ class CodeHopViewModel(
                 _transientMessage.value = it.localizedMessage ?: "Focus sprint sync failed."
             }
 
+            habitStore.recordDailyActivity(todayKey)
             persistExerciseOutcomes(outcomes, current.topicMastery)
         }
     }
@@ -225,6 +254,7 @@ class CodeHopViewModel(
     fun completeBlitzRun(
         score: Long,
         earnedXp: Long,
+        beatGhost: Boolean,
         outcomes: List<ExerciseOutcome>
     ) {
         val current = (dashboardState.value as? UiState.Success)?.data ?: return
@@ -248,7 +278,43 @@ class CodeHopViewModel(
                 _transientMessage.value = it.localizedMessage ?: "Blitz score sync failed."
             }
 
+            if (beatGhost) {
+                habitStore.recordGhostWin(todayKey)
+                _transientMessage.value = "Ghost Defeated! New PB: $newBest pts (+$earnedXp XP)"
+            } else {
+                habitStore.recordDailyActivity(todayKey)
+            }
             persistExerciseOutcomes(outcomes, current.topicMastery)
+        }
+    }
+
+    fun completeAuditSession(
+        reviewedCount: Int,
+        bestStreakInRun: Int,
+        earnedXp: Long
+    ) {
+        val current = (dashboardState.value as? UiState.Success)?.data ?: return
+        viewModelScope.launch {
+            val profile = current.profile
+            val todayKey = repository.currentUtcDayKey()
+            val newStreak = computeUpdatedStreak(profile.streakDays, profile.lastActiveDayKey, todayKey)
+            val safeXp = earnedXp.coerceIn(10L, 250L)
+
+            val res = repository.updateProfileStats(
+                xp = profile.xp + safeXp,
+                gems = profile.gems + 15L,
+                hearts = profile.hearts,
+                streakDays = newStreak,
+                streakFreezes = profile.streakFreezes,
+                lastActiveDayKey = todayKey,
+                focusMinutesTotal = profile.focusMinutesTotal,
+                blitzBestScore = profile.blitzBestScore,
+                lessonsCompletedTotal = profile.lessonsCompletedTotal
+            )
+            habitStore.recordAuditSession(reviewedCount, bestStreakInRun, todayKey)
+            if (res.isSuccess) {
+                _transientMessage.value = "+$safeXp XP · Audited $reviewedCount PRs (Peak Streak: $bestStreakInRun)"
+            }
         }
     }
 
@@ -271,6 +337,7 @@ class CodeHopViewModel(
                 blitzBestScore = profile.blitzBestScore,
                 lessonsCompletedTotal = profile.lessonsCompletedTotal
             )
+            habitStore.recordLabTrace(todayKey)
             if (res.isSuccess) {
                 _transientMessage.value = "+$safeXp XP · Traced $simTitle from first principles!"
             } else {

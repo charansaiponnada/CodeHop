@@ -58,16 +58,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.LocalHabitStore
 import com.example.data.firebase.ProgressRepository
 import com.example.data.firebase.UiState
 import com.example.data.firebase.signOut
 import com.example.domain.CurriculumCatalog
+import com.example.domain.CurriculumUnit
 import com.example.domain.Exercise
 import com.example.domain.LessonNode
 import com.example.domain.RecommendationKind
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.screens.ActiveFocusSprintScreen
+import com.example.ui.screens.AiCodeAuditArenaScreen
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.BigOPlaygroundScreen
 import com.example.ui.screens.FocusHubScreen
 import com.example.ui.screens.FocusScope
 import com.example.ui.screens.GroundUpLabScreen
@@ -113,6 +117,7 @@ private sealed interface ActiveOverlay {
     data class LessonSession(
         val title: String,
         val lessonNode: LessonNode?,
+        val bossUnit: CurriculumUnit? = null,
         val exercises: List<Exercise>,
         val mode: LessonMode
     ) : ActiveOverlay
@@ -129,6 +134,8 @@ private sealed interface ActiveOverlay {
     ) : ActiveOverlay
 
     data object MachineLab : ActiveOverlay
+    data object AuditArena : ActiveOverlay
+    data object BigOLab : ActiveOverlay
 }
 
 @Composable
@@ -198,12 +205,14 @@ private fun CodeHopSessionApp(
                 } else {
                     ProgressRepository(context.applicationContext)
                 }
-                CodeHopViewModel(repo)
+                val habitStore = LocalHabitStore(context.applicationContext, sessionKey)
+                CodeHopViewModel(repo, habitStore)
             }
         }
     )
 
     val dashboardUiState by vm.dashboardState.collectAsStateWithLifecycle()
+    val habitState by vm.habitState.collectAsStateWithLifecycle()
     val transientMessage by vm.transientMessage.collectAsStateWithLifecycle()
     val isSaving by vm.isSaving.collectAsStateWithLifecycle()
 
@@ -292,6 +301,7 @@ private fun CodeHopSessionApp(
                         onCompleted = { xp, gems, acc, heartsLeft, refill, outcomes ->
                             vm.completeLessonSession(
                                 lesson = overlay.lessonNode,
+                                bossUnit = overlay.bossUnit,
                                 earnedXp = xp,
                                 earnedGems = gems,
                                 accuracy = acc,
@@ -324,9 +334,10 @@ private fun CodeHopSessionApp(
                     TimedBlitzScreen(
                         durationSeconds = overlay.durationSeconds,
                         trackFilterId = overlay.trackFilterId,
+                        personalBestScore = data.profile.blitzBestScore,
                         onExit = { activeOverlay = ActiveOverlay.None },
-                        onComplete = { score, xp, outcomes ->
-                            vm.completeBlitzRun(score, xp, outcomes)
+                        onComplete = { score, xp, beatGhost, outcomes ->
+                            vm.completeBlitzRun(score, xp, beatGhost, outcomes)
                             activeOverlay = ActiveOverlay.None
                         }
                     )
@@ -338,6 +349,29 @@ private fun CodeHopSessionApp(
                         onExit = { activeOverlay = ActiveOverlay.None },
                         onClaimTraceXp = { xp, simTitle ->
                             vm.claimTraceXp(xp, simTitle)
+                            activeOverlay = ActiveOverlay.None
+                        }
+                    )
+                    return
+                }
+
+                ActiveOverlay.AuditArena -> {
+                    AiCodeAuditArenaScreen(
+                        bestAuditStreak = habitState.auditBestStreak,
+                        onExit = { activeOverlay = ActiveOverlay.None },
+                        onComplete = { reviewed, bestStreak, xp ->
+                            vm.completeAuditSession(reviewed, bestStreak, xp)
+                            activeOverlay = ActiveOverlay.None
+                        }
+                    )
+                    return
+                }
+
+                ActiveOverlay.BigOLab -> {
+                    BigOPlaygroundScreen(
+                        onExit = { activeOverlay = ActiveOverlay.None },
+                        onClaimLabXp = { xp, label ->
+                            vm.claimTraceXp(xp, label)
                             activeOverlay = ActiveOverlay.None
                         }
                     )
@@ -479,6 +513,8 @@ private fun CodeHopSessionApp(
                             when (currentTab) {
                                 MainTab.LEARN -> HomePathScreen(
                                     data = data,
+                                    soundEnabled = habitState.soundEnabled,
+                                    onToggleSound = { vm.toggleSound() },
                                     onSwitchTrack = { vm.switchTrack(it) },
                                     onStartLesson = { lesson ->
                                         activeOverlay = ActiveOverlay.LessonSession(
@@ -488,8 +524,28 @@ private fun CodeHopSessionApp(
                                             mode = LessonMode.STANDARD_PATH
                                         )
                                     },
+                                    onStartBossExam = { unit ->
+                                        val unitPool = unit.lessons.flatMap { it.exercises }.shuffled()
+                                        val unitTrackId = unit.lessons.firstOrNull()?.trackId ?: data.activeTrack.id
+                                        val bossExercises = if (unitPool.size >= 5) {
+                                            unitPool.take(5)
+                                        } else {
+                                            (unitPool + CurriculumCatalog.exercisesForTrack(unitTrackId).shuffled())
+                                                .distinctBy { it.id }
+                                                .take(5)
+                                        }
+                                        activeOverlay = ActiveOverlay.LessonSession(
+                                            title = unit.title,
+                                            lessonNode = null,
+                                            bossUnit = unit,
+                                            exercises = bossExercises,
+                                            mode = LessonMode.UNIT_BOSS
+                                        )
+                                    },
                                     onLaunchRecommendation = launchRecommended,
                                     onOpenMachineLab = { activeOverlay = ActiveOverlay.MachineLab },
+                                    onOpenAuditArena = { activeOverlay = ActiveOverlay.AuditArena },
+                                    onOpenBigOLab = { activeOverlay = ActiveOverlay.BigOLab },
                                     onOpenFocusSprint = { currentTab = MainTab.FOCUS },
                                     onOpenTimedBlitz = {
                                         activeOverlay = ActiveOverlay.BlitzSession(
@@ -504,6 +560,8 @@ private fun CodeHopSessionApp(
 
                                 MainTab.FOCUS -> FocusHubScreen(
                                     data = data,
+                                    customFocusIntention = habitState.customFocusIntention,
+                                    onUpdateFocusIntention = { vm.updateFocusIntention(it) },
                                     onStartSprint = { mins, focusScope, zen ->
                                         activeOverlay = ActiveOverlay.FocusSession(mins, focusScope, zen)
                                     }
@@ -512,6 +570,8 @@ private fun CodeHopSessionApp(
                                 MainTab.PRACTICE -> PracticeHubScreen(
                                     data = data,
                                     onOpenMachineLab = { activeOverlay = ActiveOverlay.MachineLab },
+                                    onOpenAuditArena = { activeOverlay = ActiveOverlay.AuditArena },
+                                    onOpenBigOLab = { activeOverlay = ActiveOverlay.BigOLab },
                                     onStartBlitz = { secs, allTracks ->
                                         activeOverlay = ActiveOverlay.BlitzSession(
                                             durationSeconds = secs,
@@ -533,8 +593,18 @@ private fun CodeHopSessionApp(
 
                                 MainTab.PROFILE -> ProfileScreen(
                                     data = data,
+                                    habitState = habitState,
+                                    last28DayKeys = remember { vm.last28DayKeys() },
+                                    badges = remember(data.profile, data.lessonProgress, habitState) {
+                                        LocalHabitStore.evaluateBadges(
+                                            profile = data.profile,
+                                            lessonProgress = data.lessonProgress,
+                                            habit = habitState
+                                        )
+                                    },
                                     isDemoMode = isDemoMode,
                                     isSaving = isSaving,
+                                    onToggleSound = { vm.toggleSound() },
                                     onBuyStreakFreeze = { vm.buyStreakFreeze() },
                                     onUpdatePersonalization = { name, trackId, goal, mins, mode ->
                                         vm.savePersonalization(name, trackId, goal, mins, mode, onboardingDone = true)

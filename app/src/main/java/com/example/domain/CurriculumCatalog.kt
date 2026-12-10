@@ -8,7 +8,10 @@ data class AttentionScienceTip(
 object CurriculumCatalog {
 
     val allTracks: List<LearningTrack> by lazy {
-        listOf(DsaCurriculum.buildTrack()) +
+        listOf(
+            DsaCurriculum.buildTrack(),
+            SystemDesignCurriculum.buildTrack()
+        ) +
             CoreLanguagesCurriculum.buildTracks() +
             WebMobileCurriculum.buildTracks()
     }

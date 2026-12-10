@@ -54,6 +54,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.audio.ArcadeSoundEngine
+import com.example.audio.SoundCue
 import com.example.domain.PrinciplePillar
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.BorderShadow
@@ -117,6 +119,7 @@ fun Tactile3DButton(
                 role = Role.Button,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    ArcadeSoundEngine.play(SoundCue.TAP)
                     onClick()
                 }
             )

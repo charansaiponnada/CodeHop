@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
@@ -33,12 +35,16 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.CurriculumCatalog
+import com.example.domain.CurriculumUnit
 import com.example.domain.LessonNode
 import com.example.domain.RecommendationKind
 import com.example.domain.TrackCategory
@@ -91,10 +98,15 @@ import com.example.ui.viewmodel.CodeHopDashboardData
 @Composable
 fun HomePathScreen(
     data: CodeHopDashboardData,
+    soundEnabled: Boolean,
+    onToggleSound: () -> Unit,
     onSwitchTrack: (String) -> Unit,
     onStartLesson: (LessonNode) -> Unit,
+    onStartBossExam: (CurriculumUnit) -> Unit,
     onLaunchRecommendation: () -> Unit,
     onOpenMachineLab: () -> Unit,
+    onOpenAuditArena: () -> Unit,
+    onOpenBigOLab: () -> Unit,
     onOpenFocusSprint: () -> Unit,
     onOpenTimedBlitz: () -> Unit,
     onOpenAdaptiveReview: () -> Unit,
@@ -103,6 +115,7 @@ fun HomePathScreen(
 ) {
     var showTrackSheet by remember { mutableStateOf(false) }
     var showHeartsSheet by remember { mutableStateOf(false) }
+    var showLawsSheet by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf(data.activeTrack.category) }
 
     val track = data.activeTrack
@@ -181,7 +194,7 @@ fun HomePathScreen(
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StatBadgePill(
@@ -205,6 +218,20 @@ fun HomePathScreen(
                                 .testTag("hearts_pill")
                                 .clickable { showHeartsSheet = true }
                         )
+                        IconButton(
+                            onClick = onToggleSound,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .testTag("home_sound_toggle_btn")
+                        ) {
+                            Icon(
+                                imageVector = if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp
+                                else Icons.AutoMirrored.Filled.VolumeOff,
+                                contentDescription = if (soundEnabled) "Mute arcade sounds" else "Unmute arcade sounds",
+                                tint = if (soundEnabled) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -234,8 +261,28 @@ fun HomePathScreen(
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             item {
                                 ModeQuickChip(
+                                    title = "Audit Arena",
+                                    subtitle = "Spot AI Bugs",
+                                    icon = Icons.Default.Security,
+                                    accent = CobaltPrimary,
+                                    onClick = onOpenAuditArena,
+                                    testTag = "quick_mode_audit"
+                                )
+                            }
+                            item {
+                                ModeQuickChip(
+                                    title = "Big-O Lab",
+                                    subtitle = "Live n-Curves",
+                                    icon = Icons.Default.ShowChart,
+                                    accent = EmeraldPrimary,
+                                    onClick = onOpenBigOLab,
+                                    testTag = "quick_mode_bigo"
+                                )
+                            }
+                            item {
+                                ModeQuickChip(
                                     title = "Machine Lab",
-                                    subtitle = "Trace RAM & Stack",
+                                    subtitle = "8 Visual Tracers",
                                     icon = Icons.Default.Memory,
                                     accent = VioletPrimary,
                                     onClick = onOpenMachineLab,
@@ -254,8 +301,8 @@ fun HomePathScreen(
                             }
                             item {
                                 ModeQuickChip(
-                                    title = "Timed Blitz",
-                                    subtitle = "60s x5 Combos",
+                                    title = "Ghost Blitz",
+                                    subtitle = "60s PB Race",
                                     icon = Icons.Default.Bolt,
                                     accent = AmberGold,
                                     onClick = onOpenTimedBlitz,
@@ -270,6 +317,16 @@ fun HomePathScreen(
                                     accent = CobaltPrimary,
                                     onClick = onOpenAdaptiveReview,
                                     testTag = "quick_mode_sm2"
+                                )
+                            }
+                            item {
+                                ModeQuickChip(
+                                    title = "7 CS Laws",
+                                    subtitle = "AI-Era Guide",
+                                    icon = Icons.Default.MenuBook,
+                                    accent = SuccessMint,
+                                    onClick = { showLawsSheet = true },
+                                    testTag = "quick_mode_laws"
                                 )
                             }
                         }
@@ -400,33 +457,71 @@ fun HomePathScreen(
                             }
                         }
 
-                        // Unit Mastery Chest indicator
-                        val allUnitDone = unit.lessons.all { it.id in completedSet }
+                        // Interactive Unit Boss Exam Gate
+                        val bossId = "boss_${unit.id}"
+                        val bossCleared = bossId in completedSet
+                        Spacer(Modifier.height(10.dp))
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (allUnitDone) SunburstYellow.copy(alpha = 0.18f)
-                            else MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (bossCleared) SunburstYellow.copy(alpha = 0.2f)
+                            else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(
-                                1.5.dp,
-                                if (allUnitDone) AmberGold else MaterialTheme.colorScheme.outline
+                                2.dp,
+                                if (bossCleared) AmberGold else CobaltPrimary
                             ),
-                            modifier = Modifier.padding(top = 8.dp, bottom = 6.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.WorkspacePremium,
-                                    contentDescription = "Unit mastery badge",
-                                    tint = if (allUnitDone) AmberGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = if (allUnitDone) "Unit Invariants Mastered!" else "Complete unit to earn Mastery Crown",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (allUnitDone) AmberShadow else MaterialTheme.colorScheme.onSurfaceVariant
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.WorkspacePremium,
+                                            contentDescription = "Unit Boss Exam",
+                                            tint = if (bossCleared) AmberGold else CobaltPrimary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Column {
+                                            Text(
+                                                text = if (bossCleared) "Boss Crown Conquered!" else "Unit Boss Exam",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "90s · 2 Hearts · No Hints · 2x XP",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (bossCleared) SuccessMint.copy(alpha = 0.16f) else CobaltPrimary.copy(alpha = 0.14f)
+                                    ) {
+                                        Text(
+                                            text = if (bossCleared) "CROWNED" else "2x XP",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (bossCleared) SuccessMint else CobaltPrimary,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Tactile3DButton(
+                                    text = if (bossCleared) "REPLAY UNIT BOSS" else "CHALLENGE UNIT BOSS",
+                                    icon = Icons.Default.WorkspacePremium,
+                                    containerColor = if (bossCleared) AmberGold else CobaltPrimary,
+                                    shadowColor = if (bossCleared) AmberShadow else CobaltShadow,
+                                    height = 44.dp,
+                                    onClick = { onStartBossExam(unit) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    testTag = "unit_boss_btn_${unit.id}"
                                 )
                             }
                         }
@@ -628,6 +723,139 @@ fun HomePathScreen(
             }
         }
     }
+
+    // 7 First-Principles CS Laws Field Guide Bottom Sheet
+    if (showLawsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showLawsSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item {
+                    Text(
+                        text = "7 First-Principles CS Laws",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Master these 7 ground-up truths and you can audit any code—human or AI-generated—in any language.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                items(FirstPrinciplesFieldGuide.laws) { law ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.background,
+                        border = BorderStroke(1.5.dp, law.accent.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = law.pillar.uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = law.accent
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = law.lawTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = law.groundTruth,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = CoralError.copy(alpha = 0.1f)
+                            ) {
+                                Text(
+                                    text = "AI Red Flag: ${law.aiRedFlag}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CoralError,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class CsLawEntry(
+    val pillar: String,
+    val lawTitle: String,
+    val groundTruth: String,
+    val aiRedFlag: String,
+    val accent: Color
+)
+
+private object FirstPrinciplesFieldGuide {
+    val laws = listOf(
+        CsLawEntry(
+            pillar = "Memory Layout",
+            lawTitle = "RAM Is a Flat Byte Tape",
+            groundTruth = "Contiguous arrays give O(1) cache-friendly indexing, while pointers trade locality for flexible insertion.",
+            aiRedFlag = "Hidden copies or O(n) list.insert(0) inside hot loops.",
+            accent = EmeraldPrimary
+        ),
+        CsLawEntry(
+            pillar = "Loop Invariant",
+            lawTitle = "Prove Boundaries Before Running",
+            groundTruth = "Every loop maintains a mathematical truth before, during, and after termination—especially on 0 or 1 items.",
+            aiRedFlag = "Off-by-one `<` vs `<=` bugs and infinite binary search loops.",
+            accent = CobaltPrimary
+        ),
+        CsLawEntry(
+            pillar = "Time-Space",
+            lawTitle = "Trade Memory for Exponential Speedups",
+            groundTruth = "Hash tables, prefix sums, and monotonic pointers collapse O(n²) scans down to O(n) or O(1).",
+            aiRedFlag = "Nested `.includes()` / linear lookups hidden inside a `for` loop.",
+            accent = AmberGold
+        ),
+        CsLawEntry(
+            pillar = "Call Stack",
+            lawTitle = "Every Call Costs a Stack Frame",
+            groundTruth = "Recursion unwinds in strict LIFO order. Missing base cases or deep trees overflow finite stack memory.",
+            aiRedFlag = "Recursive tree/graph traversals without visited sets or depth bounds.",
+            accent = VioletPrimary
+        ),
+        CsLawEntry(
+            pillar = "Type Soundness",
+            lawTitle = "Make Illegal States Unrepresentable",
+            groundTruth = "Sealed types, non-null guarantees, and exhaustive switches catch entire classes of bugs at compile time.",
+            aiRedFlag = "Unsafe `!!`, `any` casts, or ignored error returns.",
+            accent = FocusTeal
+        ),
+        CsLawEntry(
+            pillar = "Concurrency",
+            lawTitle = "Order & Ownership Beat Speed",
+            groundTruth = "Microtasks drain before timers, and shared mutable state without synchronization causes race conditions.",
+            aiRedFlag = "Unawaited promises, stale closures, or unguarded shared maps.",
+            accent = SuccessMint
+        ),
+        CsLawEntry(
+            pillar = "AI Code Audit",
+            lawTitle = "Plausible Syntax != Proven Logic",
+            groundTruth = "Always verify invariants, edge inputs, complexity, and memory ownership before trusting generated code.",
+            aiRedFlag = "Confident comments explaining behavior the code does not actually implement.",
+            accent = CoralError
+        )
+    )
 }
 
 @Composable

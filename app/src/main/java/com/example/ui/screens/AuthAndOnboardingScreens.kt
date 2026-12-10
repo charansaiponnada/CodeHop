@@ -144,7 +144,7 @@ fun AuthScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Beat short attention spans with 3-minute tactile drills, SM-2 memory rescues, Focus Sprints, and 9 programming & DSA tracks.",
+                    text = "Beat short attention spans with 3-minute tactile drills, AI-Code Audits, Big-O Labs, Focus Sprints, and 10 CS & programming tracks.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -164,13 +164,13 @@ fun AuthScreen(
                     )
                     FeatureHighlightPill(
                         icon = Icons.Default.Shield,
-                        label = "Focus Lock-In",
+                        label = "Audit Arena",
                         tint = CobaltPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     FeatureHighlightPill(
                         icon = Icons.Default.Bolt,
-                        label = "9 Tracks",
+                        label = "10 Tracks",
                         tint = AmberGold,
                         modifier = Modifier.weight(1f)
                     )
@@ -426,7 +426,7 @@ fun OnboardingFlowScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "All 9 tracks are unlocked from day one — switch anytime from the top bar.",
+                                text = "All 10 tracks (including DSA & System Design) are unlocked from day one — switch anytime from the top bar.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

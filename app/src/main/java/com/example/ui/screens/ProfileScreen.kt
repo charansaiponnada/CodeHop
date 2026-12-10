@@ -20,9 +20,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
@@ -32,6 +37,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,9 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.data.HabitState
+import com.example.data.MasteryBadge
 import com.example.data.firebase.GoalType
 import com.example.data.firebase.PreferredMode
 import com.example.domain.CurriculumCatalog
+import com.example.domain.PrinciplePillar
+import com.example.domain.Sm2CognitiveEngine
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.components.TactileOptionCard
 import com.example.ui.theme.AmberGold
@@ -58,14 +69,19 @@ import com.example.ui.theme.CoralError
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.FocusTeal
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SuccessMint
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.viewmodel.CodeHopDashboardData
 
 @Composable
 fun ProfileScreen(
     data: CodeHopDashboardData,
+    habitState: HabitState,
+    last28DayKeys: List<String>,
+    badges: List<MasteryBadge>,
     isDemoMode: Boolean,
     isSaving: Boolean,
+    onToggleSound: () -> Unit,
     onBuyStreakFreeze: () -> Unit,
     onUpdatePersonalization: (String, String, GoalType, Long, PreferredMode) -> Unit,
     onSignOut: () -> Unit
@@ -178,10 +194,234 @@ fun ProfileScreen(
                         ProfileStatTile(
                             icon = Icons.Default.Bolt,
                             value = "${profile.blitzBestScore}",
-                            label = "Blitz High Score",
+                            label = "Blitz PB Ghost",
                             tint = CobaltPrimary,
                             modifier = Modifier.weight(1f)
                         )
+                    }
+                }
+            }
+
+            // Synthesized Arcade Audio Toggle Card
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (habitState.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp
+                            else Icons.AutoMirrored.Filled.VolumeOff,
+                            contentDescription = "Sound effects toggle",
+                            tint = if (habitState.soundEnabled) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Arcade Audio & Chimes",
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = "Synthesized feedback bursts (auto-muted in Strict Zen)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = habitState.soundEnabled,
+                            onCheckedChange = { onToggleSound() },
+                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary, checkedThumbColor = PureWhite),
+                            modifier = Modifier.testTag("profile_sound_switch")
+                        )
+                    }
+                }
+            }
+
+            // 28-Day Habit Streak Calendar Heatmap
+            item {
+                val activeDays = last28DayKeys.count { (habitState.dailyActivity[it] ?: 0) > 0 }
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("streak_heatmap_card")
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = "Streak heatmap",
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "28-Day Habit Heatmap",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = SuccessMint.copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = "$activeDays/28 DAYS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SuccessMint,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Every lesson, Boss Exam, Focus Sprint, Blitz, Audit, or Lab trace lights up today's tile.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+
+                        // 4 weeks x 7 days grid
+                        last28DayKeys.chunked(7).forEach { week ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 6.dp)
+                            ) {
+                                week.forEach { dayKey ->
+                                    val count = habitState.dailyActivity[dayKey] ?: 0
+                                    val cellColor = when {
+                                        count >= 3 -> SuccessMint
+                                        count == 2 -> EmeraldPrimary
+                                        count == 1 -> EmeraldPrimary.copy(alpha = 0.42f)
+                                        else -> MaterialTheme.colorScheme.surfaceVariant
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(26.dp)
+                                            .clip(RoundedCornerShape(7.dp))
+                                            .background(cellColor),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (count > 0) {
+                                            Text(
+                                                text = count.toString(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = PureWhite
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Solo Mastery Badges Shelf (8 Unlockable Badges)
+            item {
+                val unlockedCount = badges.count { it.unlocked }
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("mastery_badges_card")
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.EmojiEvents,
+                                    contentDescription = "Solo Mastery Badges",
+                                    tint = AmberGold,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Solo Mastery Badges",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+                            Text(
+                                text = "$unlockedCount / ${badges.size}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = AmberGold
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+
+                        badges.chunked(2).forEach { pair ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                            ) {
+                                pair.forEach { badge ->
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = if (badge.unlocked) SuccessMint.copy(alpha = 0.10f)
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                        border = BorderStroke(
+                                            1.5.dp,
+                                            if (badge.unlocked) SuccessMint else MaterialTheme.colorScheme.outline
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Column(modifier = Modifier.padding(10.dp)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (badge.unlocked) Icons.Default.WorkspacePremium else Icons.Default.Lock,
+                                                    contentDescription = badge.title,
+                                                    tint = if (badge.unlocked) AmberGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Text(
+                                                    text = badge.progressLabel,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (badge.unlocked) SuccessMint else MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(
+                                                text = badge.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = badge.subtitle,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -337,6 +577,76 @@ fun ProfileScreen(
                 }
             }
 
+            // First-Principles 7 Pillars Mastery Breakdown
+            item {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("first_principles_pillars_card")
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "7 First-Principles Pillars",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "Core computer science laws that transfer across every language and catch AI bugs.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+
+                        val masteryByPillar = data.topicMastery.groupBy { it.principlePillar }
+                        PrinciplePillar.entries.forEach { pillar ->
+                            val entries = masteryByPillar[pillar.label].orEmpty()
+                            val avgPct = if (entries.isEmpty()) {
+                                0
+                            } else {
+                                entries.map { Sm2CognitiveEngine.estimateRetentionPercent(it) }.average().toInt()
+                            }
+                            val barTint = when {
+                                entries.isEmpty() -> MaterialTheme.colorScheme.outline
+                                avgPct >= 75 -> SuccessMint
+                                avgPct >= 50 -> AmberGold
+                                else -> CoralError
+                            }
+                            Column(modifier = Modifier.padding(vertical = 5.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = pillar.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (entries.isEmpty()) "Untested" else "$avgPct% (${entries.size} topics)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (entries.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else barTint
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                LinearProgressIndicator(
+                                    progress = { (avgPct / 100f).coerceIn(0f, 1f) },
+                                    color = barTint,
+                                    trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(7.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // 9-Track Mastery Overview
             item {
                 Surface(
@@ -347,7 +657,7 @@ fun ProfileScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Track Mastery (9 Tracks)",
+                            text = "Track Mastery (10 Tracks)",
                             style = MaterialTheme.typography.titleLarge
                         )
                         Spacer(Modifier.height(12.dp))

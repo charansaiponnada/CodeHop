@@ -15,7 +15,7 @@ import com.example.ui.theme.VioletPrimary
 import com.example.ui.theme.VioletShadow
 
 enum class TrackCategory(val label: String) {
-    DSA("DSA"),
+    DSA("CS & Systems"),
     CORE_LANGUAGES("Core Languages"),
     WEB_MOBILE("Web & Mobile")
 }

@@ -39,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +59,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.audio.ArcadeSoundEngine
+import com.example.audio.SoundCue
 import com.example.domain.CurriculumCatalog
 import com.example.domain.Exercise
 import com.example.domain.Sm2CognitiveEngine
@@ -73,6 +76,7 @@ import com.example.ui.theme.FocusSurface
 import com.example.ui.theme.FocusTeal
 import com.example.ui.theme.FocusTealShadow
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SuccessMint
 import com.example.ui.viewmodel.CodeHopDashboardData
 import com.example.ui.viewmodel.ExerciseOutcome
 import kotlinx.coroutines.delay
@@ -86,11 +90,20 @@ enum class FocusScope(val label: String) {
 @Composable
 fun FocusHubScreen(
     data: CodeHopDashboardData,
+    customFocusIntention: String,
+    onUpdateFocusIntention: (String) -> Unit,
     onStartSprint: (minutes: Int, scope: FocusScope, strictZen: Boolean) -> Unit
 ) {
     var selectedMinutes by remember { mutableIntStateOf(data.profile.dailyMinutes.toInt().coerceIn(3, 15)) }
     var selectedScope by remember { mutableStateOf(FocusScope.WEAK_SPOTS) }
     var strictZen by remember { mutableStateOf(true) }
+    val presetIntentions = remember {
+        listOf(
+            "Verify invariants before trusting code",
+            "Spot O(n²) & memory traps fast",
+            "Zero distractions — pure deep flow"
+        )
+    }
     val tipIndex = remember(data.profile.focusMinutesTotal) {
         (data.profile.focusMinutesTotal.toInt() % CurriculumCatalog.attentionScienceTips.size)
     }
@@ -217,6 +230,31 @@ fun FocusHubScreen(
                 }
             }
 
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "SESSION INTENTION",
+                style = MaterialTheme.typography.labelSmall,
+                color = CloudMuted
+            )
+            Spacer(Modifier.height(8.dp))
+            presetIntentions.forEach { intent ->
+                TactileOptionCard(
+                    selected = customFocusIntention == intent,
+                    onClick = { onUpdateFocusIntention(intent) },
+                    accentColor = FocusTeal,
+                    surfaceColor = FocusSurface,
+                    borderColor = FocusBorder,
+                    shadowColor = FocusBorder,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                ) {
+                    Text(
+                        text = intent,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (customFocusIntention == intent) FocusTeal else CloudText
+                    )
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -235,7 +273,7 @@ fun FocusHubScreen(
                             color = CloudText
                         )
                         Text(
-                            text = "Hide XP, streaks & counts during the sprint",
+                            text = "Mute chimes & hide XP/counts during the sprint",
                             style = MaterialTheme.typography.bodySmall,
                             color = CloudMuted
                         )
@@ -307,6 +345,11 @@ fun ActiveFocusSprintScreen(
     onComplete: (minutesCompleted: Int, earnedXp: Long, outcomes: List<ExerciseOutcome>) -> Unit
 ) {
     BackHandler { onExit() }
+
+    DisposableEffect(strictZen) {
+        ArcadeSoundEngine.setZenSuppressed(strictZen)
+        onDispose { ArcadeSoundEngine.setZenSuppressed(false) }
+    }
 
     val pool = remember(scope, data.activeTrack.id) {
         when (scope) {
@@ -526,7 +569,7 @@ fun ActiveFocusSprintScreen(
                         Text(
                             text = if (right) "Flow Maintained — First-Principle Law:" else "Invariant Check:",
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (right) EmeraldPrimary else CoralError
+                            color = if (right) SuccessMint else CoralError
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -568,9 +611,11 @@ fun ActiveFocusSprintScreen(
                                 if (right) {
                                     rollingStreak += 1
                                     recentMisses = 0
+                                    ArcadeSoundEngine.play(SoundCue.CORRECT)
                                 } else {
                                     rollingStreak = 0
                                     recentMisses += 1
+                                    ArcadeSoundEngine.play(SoundCue.WRONG)
                                 }
                                 feedback = right
                             },

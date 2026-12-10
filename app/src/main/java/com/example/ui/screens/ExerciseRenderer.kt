@@ -65,6 +65,7 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.FocusBorder
 import com.example.ui.theme.FocusSurface
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SuccessMint
 
 data class ExerciseInteractionState(
     val canCheck: Boolean = false,
@@ -238,7 +239,7 @@ fun ExerciseInteractiveCard(
                         exercise.codeLines.forEachIndexed { idx, line ->
                             val isSelected = selectedLine == idx
                             val rowBg = when {
-                                locked && idx == exercise.buggyLineIndex -> EmeraldPrimary.copy(alpha = 0.25f)
+                                locked && idx == exercise.buggyLineIndex -> SuccessMint.copy(alpha = 0.25f)
                                 isSelected && locked -> CodeBugHighlight
                                 isSelected -> CodeSelectedHighlight
                                 else -> Color.Transparent
@@ -456,9 +457,9 @@ fun ExerciseInteractiveCard(
                             TactileOptionCard(
                                 selected = isPicked,
                                 enabled = !isMatched && !locked,
-                                accentColor = if (isMatched) EmeraldPrimary else CobaltPrimary,
-                                surfaceColor = if (isMatched) EmeraldPrimary.copy(alpha = 0.14f) else cardBg,
-                                borderColor = if (isMatched) EmeraldPrimary else cardBorder,
+                                accentColor = if (isMatched) SuccessMint else CobaltPrimary,
+                                surfaceColor = if (isMatched) SuccessMint.copy(alpha = 0.14f) else cardBg,
+                                borderColor = if (isMatched) SuccessMint else cardBorder,
                                 testTag = "match_left_$idx",
                                 onClick = {
                                     mismatchHint = false
@@ -468,7 +469,7 @@ fun ExerciseInteractiveCard(
                                 Text(
                                     text = left,
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = if (isMatched) EmeraldPrimary else primaryText,
+                                    color = if (isMatched) SuccessMint else primaryText,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -486,9 +487,9 @@ fun ExerciseInteractiveCard(
                             TactileOptionCard(
                                 selected = false,
                                 enabled = !isMatched && !locked && pickedLeft != null,
-                                accentColor = if (isMatched) EmeraldPrimary else CobaltPrimary,
-                                surfaceColor = if (isMatched) EmeraldPrimary.copy(alpha = 0.14f) else cardBg,
-                                borderColor = if (isMatched) EmeraldPrimary else cardBorder,
+                                accentColor = if (isMatched) SuccessMint else CobaltPrimary,
+                                surfaceColor = if (isMatched) SuccessMint.copy(alpha = 0.14f) else cardBg,
+                                borderColor = if (isMatched) SuccessMint else cardBorder,
                                 testTag = "match_right_$idx",
                                 onClick = {
                                     val activeLeft = pickedLeft ?: return@TactileOptionCard
@@ -507,7 +508,7 @@ fun ExerciseInteractiveCard(
                                 Text(
                                     text = right,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (isMatched) EmeraldPrimary else primaryText,
+                                    color = if (isMatched) SuccessMint else primaryText,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )

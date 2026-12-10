@@ -327,6 +327,144 @@ private object MachineSimulations {
                     registers = listOf("sum" to "5", "best" to "2", "cost" to "O(n)")
                 )
             )
+        ),
+        MachineSimulation(
+            id = "sim_hashmap",
+            title = "Hash Table Buckets & Load Factor",
+            shortTab = "Hash Buckets",
+            pillar = "TIME-SPACE",
+            accent = SuccessMint,
+            aiEraLesson = "Hash maps are O(1) ONLY when hash(key) spreads evenly across buckets — bad hashes or load > 0.75 degrade lookups toward O(n)!",
+            steps = listOf(
+                MachineStep(
+                    headline = "Step 1 · O(1) Modulo Bucket Mapping",
+                    invariantNote = "A HashMap is backed by a contiguous array of buckets. Compute idx = hash(key) % capacity.",
+                    expression = "put(\"go\", 1) -> hash % 4 = 1  |  put(\"py\", 2) -> hash % 4 = 3",
+                    cells = listOf(
+                        TraceCell("b[0]", "empty", "", CellState.NORMAL),
+                        TraceCell("b[1]", "go:1", "h%4=1", CellState.TARGET),
+                        TraceCell("b[2]", "empty", "", CellState.NORMAL),
+                        TraceCell("b[3]", "py:2", "h%4=3", CellState.TARGET)
+                    ),
+                    registers = listOf("size" to "2", "cap" to "4", "load" to "0.50")
+                ),
+                MachineStep(
+                    headline = "Step 2 · Hash Collision Chaining",
+                    invariantNote = "Different keys can land on the same bucket! \"js\" also hashes to bucket 1 -> linked chain forms.",
+                    expression = "put(\"js\", 3) -> hash % 4 = 1  // COLLISION with \"go\"!",
+                    cells = listOf(
+                        TraceCell("b[0]", "empty", "", CellState.NORMAL),
+                        TraceCell("b[1]", "go->js", "CHAIN=2", CellState.SHIFTED),
+                        TraceCell("b[2]", "empty", "", CellState.NORMAL),
+                        TraceCell("b[3]", "py:2", "h%4=3", CellState.ACTIVE)
+                    ),
+                    registers = listOf("size" to "3", "cap" to "4", "load" to "0.75")
+                ),
+                MachineStep(
+                    headline = "Step 3 · Load > 0.75 Triggers O(n) Rehash",
+                    invariantNote = "Adding a 4th key exceeds load factor 0.75 -> allocate 2x array (cap=8) and re-insert every key!",
+                    expression = "resize(cap=8) -> re-hash all keys  |  Amortized O(1)!",
+                    cells = listOf(
+                        TraceCell("b[0..1]", "go:1", "spread", CellState.TARGET),
+                        TraceCell("b[2..3]", "py:2", "spread", CellState.TARGET),
+                        TraceCell("b[4..5]", "js:3", "no clash", CellState.TARGET),
+                        TraceCell("b[6..7]", "rs:4", "load=0.5", CellState.ACTIVE)
+                    ),
+                    registers = listOf("size" to "4", "cap" to "8", "lookup" to "O(1)")
+                )
+            )
+        ),
+        MachineSimulation(
+            id = "sim_cache_herd",
+            title = "Cache-Aside & Thundering Herd",
+            shortTab = "Cache Herd",
+            pillar = "CONCURRENCY",
+            accent = FocusTeal,
+            aiEraLesson = "When a hot key expires without singleflight coalescing, 5,000 requests slam the DB at once. Coalesce into 1 query + add TTL jitter!",
+            steps = listOf(
+                MachineStep(
+                    headline = "Step 1 · Hot Key Expires at t = 60.0s",
+                    invariantNote = "Cache entry `user:1` hits TTL=0 while 3 concurrent callers ask for it simultaneously.",
+                    expression = "GET user:1 -> MISS  (x3 concurrent callers)",
+                    cells = listOf(
+                        TraceCell("REQ #1", "user:1", "MISS", CellState.SHIFTED),
+                        TraceCell("REQ #2", "user:1", "MISS", CellState.SHIFTED),
+                        TraceCell("REQ #3", "user:1", "MISS", CellState.SHIFTED),
+                        TraceCell("REDIS", "empty", "TTL=0", CellState.ELIMINATED)
+                    ),
+                    registers = listOf("db_qps" to "3x spike", "mode" to "naive", "risk" to "HERD!")
+                ),
+                MachineStep(
+                    headline = "Step 2 · Singleflight Lock Coalesces Callers",
+                    invariantNote = "REQ #1 acquires in-flight key lock and queries DB once. REQ #2 & #3 wait on the same future.",
+                    expression = "singleflight.do(\"user:1\") -> 1 DB read, 2 waiters",
+                    cells = listOf(
+                        TraceCell("REQ #1", "LEADER", "DB query", CellState.TARGET),
+                        TraceCell("REQ #2", "WAIT", "coalesced", CellState.ACTIVE),
+                        TraceCell("REQ #3", "WAIT", "coalesced", CellState.ACTIVE),
+                        TraceCell("DB", "1 read", "calm!", CellState.TARGET)
+                    ),
+                    registers = listOf("db_qps" to "1 query", "saved" to "67%+", "lock" to "per-key")
+                ),
+                MachineStep(
+                    headline = "Step 3 · Repopulate Cache with TTL Jitter",
+                    invariantNote = "Write `user:1` back with TTL = 60s + random(0..15s) jitter so keys never expire in lockstep.",
+                    expression = "cache.set(\"user:1\", row, ttl = 60 + rand(15))",
+                    cells = listOf(
+                        TraceCell("REQ #1", "200 OK", "served", CellState.TARGET),
+                        TraceCell("REQ #2", "200 OK", "shared", CellState.TARGET),
+                        TraceCell("REQ #3", "200 OK", "shared", CellState.TARGET),
+                        TraceCell("REDIS", "HOT", "TTL=68s", CellState.TARGET)
+                    ),
+                    registers = listOf("latency" to "1ms", "db_load" to "0", "status" to "SAFE")
+                )
+            )
+        ),
+        MachineSimulation(
+            id = "sim_rate_limit",
+            title = "Token Bucket Rate Limiter",
+            shortTab = "Rate Limit",
+            pillar = "TIME-SPACE",
+            accent = CobaltPrimary,
+            aiEraLesson = "Token buckets absorb healthy micro-bursts up to bucket capacity, then return fast HTTP 429 backpressure instead of OOM crashing!",
+            steps = listOf(
+                MachineStep(
+                    headline = "Step 1 · Full Bucket Absorbs Initial Burst",
+                    invariantNote = "Capacity = 3 tokens, refill = 1/sec. A sudden burst of 3 API requests consumes all 3 tokens -> all 200 OK.",
+                    expression = "tokens = 3 - 3 = 0  |  3 requests ALLOWED",
+                    cells = listOf(
+                        TraceCell("SLOT 1", "USED", "200 OK", CellState.TARGET),
+                        TraceCell("SLOT 2", "USED", "200 OK", CellState.TARGET),
+                        TraceCell("SLOT 3", "USED", "200 OK", CellState.TARGET),
+                        TraceCell("REQ #4", "incoming", "t=0.1s", CellState.ACTIVE)
+                    ),
+                    registers = listOf("tokens" to "0 / 3", "refill" to "1/sec", "queue" to "bounded")
+                ),
+                MachineStep(
+                    headline = "Step 2 · Empty Bucket Sheds Load Fast (429)",
+                    invariantNote = "REQ #4 arrives at t=0.1s with 0 tokens left -> rejected immediately with HTTP 429 in <1ms!",
+                    expression = "if (tokens < 1) return HTTP 429 Too Many Requests",
+                    cells = listOf(
+                        TraceCell("SLOT 1", "empty", "", CellState.ELIMINATED),
+                        TraceCell("SLOT 2", "empty", "", CellState.ELIMINATED),
+                        TraceCell("SLOT 3", "empty", "", CellState.ELIMINATED),
+                        TraceCell("REQ #4", "429", "SHED!", CellState.SHIFTED)
+                    ),
+                    registers = listOf("tokens" to "0 / 3", "cpu" to "protected", "oom" to "0%")
+                ),
+                MachineStep(
+                    headline = "Step 3 · Steady Refill Restores Capacity",
+                    invariantNote = "At t=1.0s, 1 token refills (clamped at capacity=3). REQ #5 passes cleanly while protecting downstream DB.",
+                    expression = "tokens = min(cap, tokens + elapsed * rate) -> 1",
+                    cells = listOf(
+                        TraceCell("SLOT 1", "TOKEN", "refilled", CellState.TARGET),
+                        TraceCell("SLOT 2", "empty", "", CellState.NORMAL),
+                        TraceCell("SLOT 3", "empty", "", CellState.NORMAL),
+                        TraceCell("REQ #5", "200 OK", "passed", CellState.TARGET)
+                    ),
+                    registers = listOf("tokens" to "0 -> 1", "rate" to "steady", "health" to "100%")
+                )
+            )
         )
     )
 }

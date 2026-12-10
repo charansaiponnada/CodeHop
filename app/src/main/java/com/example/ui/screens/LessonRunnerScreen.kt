@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -44,6 +47,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +60,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Verified
 import com.example.R
+import com.example.audio.ArcadeSoundEngine
+import com.example.audio.SoundCue
 import com.example.domain.Exercise
 import com.example.domain.LessonNode
 import com.example.domain.PrinciplePillar
@@ -78,7 +84,8 @@ import com.example.ui.viewmodel.ExerciseOutcome
 enum class LessonMode {
     STANDARD_PATH,
     ADAPTIVE_REVIEW,
-    HEART_RESCUE
+    HEART_RESCUE,
+    UNIT_BOSS
 }
 
 @Composable
@@ -100,11 +107,14 @@ fun LessonRunnerScreen(
 ) {
     BackHandler { onExit() }
 
+    val isBoss = mode == LessonMode.UNIT_BOSS
     val queue = remember(exercises) {
         mutableStateListOf<Exercise>().apply { addAll(exercises) }
     }
     var currentIndex by remember { mutableIntStateOf(0) }
-    var hearts by remember { mutableLongStateOf(startingHearts.coerceAtLeast(1L)) }
+    var hearts by remember { mutableLongStateOf(if (isBoss) 2L else startingHearts.coerceAtLeast(1L)) }
+    var bossSecondsLeft by remember { mutableIntStateOf(90) }
+    var bossFailed by remember { mutableStateOf(false) }
     var combo by remember { mutableIntStateOf(0) }
     var firstTryCorrect by remember { mutableIntStateOf(0) }
     val totalInitial = remember(exercises) { exercises.size.coerceAtLeast(1) }
@@ -119,24 +129,97 @@ fun LessonRunnerScreen(
     var lastWasCertain by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
 
+    LaunchedEffect(isBoss, finished, bossFailed) {
+        if (isBoss) {
+            while (!finished && !bossFailed && bossSecondsLeft > 0) {
+                delay(1000L)
+                bossSecondsLeft -= 1
+                if (bossSecondsLeft <= 0) {
+                    bossFailed = true
+                    ArcadeSoundEngine.play(SoundCue.WRONG)
+                }
+            }
+        }
+    }
+
     val currentExercise = queue.getOrNull(currentIndex)
+
+    if (bossFailed) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 500.dp)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Error,
+                    contentDescription = "Boss exam failed",
+                    tint = CoralError,
+                    modifier = Modifier.size(72.dp)
+                )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "Boss Exam Unfinished",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = CoralError,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = if (bossSecondsLeft <= 0) "Time expired! Master the unit invariants and challenge the Boss again."
+                    else "Out of Boss hearts! Review your missed concepts in the Mistake Vault and retry.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(24.dp))
+                Tactile3DButton(
+                    text = "RETURN TO PATH",
+                    containerColor = CoralError,
+                    shadowColor = CoralShadow,
+                    onClick = onExit,
+                    modifier = Modifier.fillMaxWidth(),
+                    testTag = "boss_fail_exit_btn"
+                )
+            }
+        }
+        return
+    }
 
     if (finished || currentExercise == null) {
         val accuracy = ((firstTryCorrect * 100) / totalInitial).coerceIn(0, 100)
-        val earnedXp = (30L + firstTryCorrect * 10L + calibratedBonusXp + if (accuracy == 100) 20L else 0L)
-        val earnedGems = if (mode == LessonMode.HEART_RESCUE) 5L else 15L
+        val baseXp = (30L + firstTryCorrect * 10L + calibratedBonusXp + if (accuracy == 100) 20L else 0L)
+        val earnedXp = if (isBoss) baseXp * 2L else baseXp
+        val earnedGems = when (mode) {
+            LessonMode.HEART_RESCUE -> 5L
+            LessonMode.UNIT_BOSS -> 25L
+            else -> 15L
+        }
+
+        LaunchedEffect(Unit) {
+            ArcadeSoundEngine.play(SoundCue.BOSS_VICTORY)
+        }
 
         LessonVictoryView(
-            title = title,
+            title = if (isBoss) "BOSS CONQUERED · $title" else title,
             earnedXp = earnedXp,
             accuracy = accuracy,
             refilledHearts = mode == LessonMode.HEART_RESCUE,
+            isBossVictory = isBoss,
             onDone = {
                 onCompleted(
                     earnedXp,
                     earnedGems,
                     accuracy,
-                    hearts,
+                    if (isBoss) startingHearts else hearts,
                     mode == LessonMode.HEART_RESCUE,
                     outcomes.toList()
                 )
@@ -217,7 +300,25 @@ fun LessonRunnerScreen(
                     Spacer(Modifier.width(6.dp))
                 }
 
-                if (mode == LessonMode.STANDARD_PATH) {
+                if (isBoss) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Timer,
+                            contentDescription = "Boss timer",
+                            tint = if (bossSecondsLeft <= 15) CoralError else CobaltPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = "${bossSecondsLeft}s",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (bossSecondsLeft <= 15) CoralError else CobaltPrimary
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+
+                if (mode == LessonMode.STANDARD_PATH || isBoss) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Favorite,
@@ -248,40 +349,42 @@ fun LessonRunnerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = title.uppercase(),
+                        text = if (isBoss) "BOSS EXAM · ${title.uppercase()}" else title.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isBoss) CobaltPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (showMentalHint) VioletPrimary.copy(alpha = 0.16f)
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(
-                            1.dp,
-                            if (showMentalHint) VioletPrimary else MaterialTheme.colorScheme.outline
-                        ),
-                        modifier = Modifier
-                            .testTag("mental_model_hint_btn")
-                            .clickable(enabled = feedbackState == null) {
-                                showMentalHint = !showMentalHint
-                            }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                    if (!isBoss) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (showMentalHint) VioletPrimary.copy(alpha = 0.16f)
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(
+                                1.dp,
+                                if (showMentalHint) VioletPrimary else MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier
+                                .testTag("mental_model_hint_btn")
+                                .clickable(enabled = feedbackState == null) {
+                                    showMentalHint = !showMentalHint
+                                }
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Lightbulb,
-                                contentDescription = "Toggle mental model hint",
-                                tint = VioletPrimary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = if (showMentalHint) "HIDE HINT" else "MENTAL MODEL",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = VioletPrimary
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lightbulb,
+                                    contentDescription = "Toggle mental model hint",
+                                    tint = VioletPrimary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = if (showMentalHint) "HIDE HINT" else "MENTAL MODEL",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = VioletPrimary
+                                )
+                            }
                         }
                     }
                 }
@@ -367,13 +470,20 @@ fun LessonRunnerScreen(
                                     combo += 1
                                     if (currentIndex < totalInitial) firstTryCorrect += 1
                                     if (certainMode) calibratedBonusXp += 10L
+                                    ArcadeSoundEngine.play(
+                                        if (combo >= 2) SoundCue.COMBO_UP else SoundCue.CORRECT,
+                                        combo
+                                    )
                                 } else {
                                     combo = 0
-                                    if (mode == LessonMode.STANDARD_PATH) {
+                                    ArcadeSoundEngine.play(SoundCue.WRONG)
+                                    if (mode == LessonMode.STANDARD_PATH || isBoss) {
                                         hearts = (hearts - 1L).coerceAtLeast(0L)
                                     }
-                                    // Automatically re-queue missed card for active recall reinforcement!
-                                    if (queue.size < totalInitial + 4) {
+                                    if (isBoss && hearts <= 0L) {
+                                        bossFailed = true
+                                    } else if (!isBoss && queue.size < totalInitial + 4) {
+                                        // Automatically re-queue missed card for active recall reinforcement!
                                         queue.add(currentExercise)
                                     }
                                 }
@@ -476,6 +586,7 @@ private fun LessonVictoryView(
     earnedXp: Long,
     accuracy: Int,
     refilledHearts: Boolean,
+    isBossVictory: Boolean = false,
     onDone: () -> Unit
 ) {
     Box(
@@ -506,7 +617,11 @@ private fun LessonVictoryView(
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = if (refilledHearts) "Hearts Refilled!" else "Lesson Complete!",
+                    text = when {
+                        isBossVictory -> "Boss Crown Won!"
+                        refilledHearts -> "Hearts Refilled!"
+                        else -> "Lesson Complete!"
+                    },
                     style = MaterialTheme.typography.displayLarge,
                     color = AmberGold
                 )
