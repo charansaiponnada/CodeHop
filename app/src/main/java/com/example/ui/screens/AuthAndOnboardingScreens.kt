@@ -35,6 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,6 +65,7 @@ import com.example.domain.CurriculumCatalog
 import com.example.domain.TrackCategory
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.components.TactileOptionCard
+import com.example.ui.components.WorkspaceThemeMiniPreview
 import com.example.ui.theme.CoralError
 import com.example.ui.theme.CoralSoft
 import com.example.ui.theme.EmeraldPrimary
@@ -363,12 +365,33 @@ fun OnboardingFlowScreen(
                             )
                         }
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(10.dp))
                     Text(
                         text = "0${step + 1}/03",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(Modifier.width(4.dp))
+                    TextButton(
+                        enabled = !isSaving,
+                        onClick = {
+                            onFinish(
+                                initialDisplayName,
+                                selectedTrackId,
+                                selectedGoal,
+                                dailyMinutes,
+                                preferredMode,
+                                selectedExperienceMode
+                            )
+                        },
+                        modifier = Modifier.testTag("onboarding_skip_button")
+                    ) {
+                        Text(
+                            text = "SKIP",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(22.dp))
@@ -398,7 +421,7 @@ fun OnboardingFlowScreen(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "Your goal shapes what surfaces first on your Home console.",
+                                    text = "Optional quick setup — tap Skip anytime to jump straight in with defaults.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -575,9 +598,10 @@ fun OnboardingFlowScreen(
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 AppExperienceMode.entries.forEach { expMode ->
+                                    val isSelected = selectedExperienceMode == expMode
                                     val modeAccent = if (expMode == AppExperienceMode.GOAL_FOCUS) FocusTeal else EmeraldPrimary
                                     TactileOptionCard(
-                                        selected = selectedExperienceMode == expMode,
+                                        selected = isSelected,
                                         onClick = { selectedExperienceMode = expMode },
                                         accentColor = modeAccent,
                                         modifier = Modifier.padding(bottom = 10.dp),
@@ -587,6 +611,14 @@ fun OnboardingFlowScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
+                                            WorkspaceThemeMiniPreview(
+                                                mode = expMode,
+                                                selected = isSelected,
+                                                modifier = Modifier
+                                                    .width(82.dp)
+                                                    .height(94.dp)
+                                            )
+                                            Spacer(Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = expMode.label,
@@ -600,7 +632,8 @@ fun OnboardingFlowScreen(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
-                                            if (selectedExperienceMode == expMode) {
+                                            if (isSelected) {
+                                                Spacer(Modifier.width(6.dp))
                                                 Icon(
                                                     imageVector = Icons.Default.CheckCircle,
                                                     contentDescription = "Selected",

@@ -69,6 +69,7 @@ import com.example.domain.Sm2CognitiveEngine
 import com.example.ui.components.ByteMascotCanvas
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.components.TactileOptionCard
+import com.example.ui.components.WorkspaceThemeMiniPreview
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.CobaltPrimary
 import com.example.ui.theme.CobaltShadow
@@ -222,9 +223,18 @@ fun ProfileScreen(
                                     onClick = { onSelectExperienceMode(mode) },
                                     accentColor = accent,
                                     modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(10.dp),
                                     testTag = "profile_mode_${mode.name}"
                                 ) {
-                                    Column {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        WorkspaceThemeMiniPreview(
+                                            mode = mode,
+                                            selected = isSelected,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(92.dp)
+                                        )
+                                        Spacer(Modifier.height(8.dp))
                                         Text(
                                             text = mode.label,
                                             style = MaterialTheme.typography.titleSmall,
