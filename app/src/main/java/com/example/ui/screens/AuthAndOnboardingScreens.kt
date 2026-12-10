@@ -85,14 +85,18 @@ fun AuthScreen(
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
+        ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 520.dp)
@@ -261,6 +265,7 @@ fun AuthScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -310,37 +315,42 @@ fun OnboardingFlowScreen(
     var dailyMinutes by remember { mutableLongStateOf(5L) }
     var preferredMode by remember { mutableStateOf(PreferredMode.RECOMMENDED) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.TopCenter
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .widthIn(max = 560.dp)
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
             ) {
-                if (step > 0) {
-                    IconButton(
-                        onClick = { step -= 1 },
-                        modifier = Modifier.testTag("onboarding_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
-                        )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (step > 0) {
+                        IconButton(
+                            onClick = { step -= 1 },
+                            modifier = Modifier.testTag("onboarding_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.width(12.dp))
                     }
-                } else {
-                    Spacer(Modifier.width(12.dp))
-                }
                 LinearProgressIndicator(
                     progress = { (step + 1) / 3f },
                     color = EmeraldPrimary,
@@ -374,7 +384,8 @@ fun OnboardingFlowScreen(
                         0 -> {
                             Text(
                                 text = "Why are you training?",
-                                style = MaterialTheme.typography.headlineLarge
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -398,7 +409,8 @@ fun OnboardingFlowScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = goal.label,
-                                                style = MaterialTheme.typography.titleMedium
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Spacer(Modifier.height(2.dp))
                                             Text(
@@ -422,7 +434,8 @@ fun OnboardingFlowScreen(
                         1 -> {
                             Text(
                                 text = "Pick your first track",
-                                style = MaterialTheme.typography.headlineLarge
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -468,7 +481,8 @@ fun OnboardingFlowScreen(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = track.name,
-                                                    style = MaterialTheme.typography.titleMedium
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = track.tagline,
@@ -485,7 +499,8 @@ fun OnboardingFlowScreen(
                         else -> {
                             Text(
                                 text = "Tune your attention habit",
-                                style = MaterialTheme.typography.headlineLarge
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
@@ -522,7 +537,8 @@ fun OnboardingFlowScreen(
                                     ) {
                                         Text(
                                             text = label,
-                                            style = MaterialTheme.typography.titleSmall
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
@@ -546,7 +562,8 @@ fun OnboardingFlowScreen(
                                     Column {
                                         Text(
                                             text = mode.label,
-                                            style = MaterialTheme.typography.titleMedium
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = mode.subtitle,
@@ -586,5 +603,6 @@ fun OnboardingFlowScreen(
                 testTag = "onboarding_continue_button"
             )
         }
+    }
     }
 }

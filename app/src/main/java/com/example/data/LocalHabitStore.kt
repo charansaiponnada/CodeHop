@@ -21,6 +21,14 @@ data class MasteryBadge(
     val progressLabel: String
 )
 
+data class ByteCompanionRank(
+    val level: Int,
+    val title: String,
+    val xpIntoLevel: Long,
+    val xpForNextLevel: Long,
+    val progress: Float
+)
+
 data class HabitState(
     val dailyActivity: Map<String, Int> = emptyMap(),
     val soundEnabled: Boolean = true,
@@ -28,7 +36,12 @@ data class HabitState(
     val auditBestStreak: Int = 0,
     val auditTotalReviewed: Int = 0,
     val labTracesCompleted: Int = 0,
-    val ghostWins: Int = 0
+    val ghostWins: Int = 0,
+    val towerBestFloor: Int = 0,
+    val towerTotalFloors: Int = 0,
+    val xpBoosterCharges: Int = 0,
+    val towerArmorBooster: Boolean = false,
+    val towerScannerCharges: Int = 1
 )
 
 /**
@@ -114,6 +127,58 @@ class LocalHabitStore(
         save(updated)
     }
 
+    fun recordTowerRun(floorsCleared: Int, dayKey: String = todayUtcKey()) {
+        val cur = _state.value
+        val map = cur.dailyActivity.toMutableMap()
+        map[dayKey] = (map[dayKey] ?: 0) + 1
+        val updated = cur.copy(
+            dailyActivity = map,
+            towerBestFloor = maxOf(cur.towerBestFloor, floorsCleared),
+            towerTotalFloors = cur.towerTotalFloors + floorsCleared.coerceAtLeast(0),
+            towerArmorBooster = false
+        )
+        _state.value = updated
+        save(updated)
+    }
+
+    fun addXpBoosterCharge() {
+        val cur = _state.value
+        val updated = cur.copy(xpBoosterCharges = (cur.xpBoosterCharges + 1).coerceAtMost(10))
+        _state.value = updated
+        save(updated)
+    }
+
+    fun consumeXpBoosterIfActive(): Boolean {
+        val cur = _state.value
+        if (cur.xpBoosterCharges <= 0) return false
+        val updated = cur.copy(xpBoosterCharges = (cur.xpBoosterCharges - 1).coerceAtLeast(0))
+        _state.value = updated
+        save(updated)
+        return true
+    }
+
+    fun equipTowerArmorBooster() {
+        val updated = _state.value.copy(towerArmorBooster = true)
+        _state.value = updated
+        save(updated)
+    }
+
+    fun addTowerScanners(count: Int = 2) {
+        val cur = _state.value
+        val updated = cur.copy(towerScannerCharges = (cur.towerScannerCharges + count).coerceAtMost(12))
+        _state.value = updated
+        save(updated)
+    }
+
+    fun consumeTowerScanner(): Boolean {
+        val cur = _state.value
+        if (cur.towerScannerCharges <= 0) return false
+        val updated = cur.copy(towerScannerCharges = (cur.towerScannerCharges - 1).coerceAtLeast(0))
+        _state.value = updated
+        save(updated)
+        return true
+    }
+
     fun last28DayKeys(nowMs: Long = System.currentTimeMillis()): List<String> {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
@@ -138,6 +203,11 @@ class LocalHabitStore(
         val auditTotal = prefs.getInt(KEY_AUDIT_TOTAL, 0)
         val labTraces = prefs.getInt(KEY_LAB_TRACES, 0)
         val ghostWins = prefs.getInt(KEY_GHOST_WINS, 0)
+        val towerBest = prefs.getInt(KEY_TOWER_BEST, 0)
+        val towerTotal = prefs.getInt(KEY_TOWER_TOTAL, 0)
+        val xpBoosts = prefs.getInt(KEY_XP_BOOST, 0)
+        val armorBoost = prefs.getBoolean(KEY_TOWER_ARMOR, false)
+        val scanners = prefs.getInt(KEY_TOWER_SCANNERS, 1)
         val activityMap = mutableMapOf<String, Int>()
         val rawMap = prefs.getString(KEY_HEATMAP, null)
         if (!rawMap.isNullOrBlank()) {
@@ -157,7 +227,12 @@ class LocalHabitStore(
             auditBestStreak = auditBest,
             auditTotalReviewed = auditTotal,
             labTracesCompleted = labTraces,
-            ghostWins = ghostWins
+            ghostWins = ghostWins,
+            towerBestFloor = towerBest,
+            towerTotalFloors = towerTotal,
+            xpBoosterCharges = xpBoosts,
+            towerArmorBooster = armorBoost,
+            towerScannerCharges = scanners
         )
     }
 
@@ -171,6 +246,11 @@ class LocalHabitStore(
             .putInt(KEY_AUDIT_TOTAL, s.auditTotalReviewed)
             .putInt(KEY_LAB_TRACES, s.labTracesCompleted)
             .putInt(KEY_GHOST_WINS, s.ghostWins)
+            .putInt(KEY_TOWER_BEST, s.towerBestFloor)
+            .putInt(KEY_TOWER_TOTAL, s.towerTotalFloors)
+            .putInt(KEY_XP_BOOST, s.xpBoosterCharges)
+            .putBoolean(KEY_TOWER_ARMOR, s.towerArmorBooster)
+            .putInt(KEY_TOWER_SCANNERS, s.towerScannerCharges)
             .putString(KEY_HEATMAP, obj.toString())
             .apply()
     }
@@ -182,7 +262,34 @@ class LocalHabitStore(
         private const val KEY_AUDIT_TOTAL = "audit_total_reviewed"
         private const val KEY_LAB_TRACES = "lab_traces_completed"
         private const val KEY_GHOST_WINS = "ghost_wins"
+        private const val KEY_TOWER_BEST = "tower_best_floor"
+        private const val KEY_TOWER_TOTAL = "tower_total_floors"
+        private const val KEY_XP_BOOST = "xp_booster_charges"
+        private const val KEY_TOWER_ARMOR = "tower_armor_booster"
+        private const val KEY_TOWER_SCANNERS = "tower_scanner_charges"
         private const val KEY_HEATMAP = "daily_heatmap_json"
+
+        fun computeByteRank(xp: Long, towerBestFloor: Int): ByteCompanionRank {
+            val effectiveXp = xp.coerceAtLeast(0L) + towerBestFloor * 20L
+            val xpPerLevel = 120L
+            val level = ((effectiveXp / xpPerLevel) + 1L).toInt().coerceIn(1, 99)
+            val xpInto = effectiveXp % xpPerLevel
+            val title = when {
+                level >= 15 -> "Grandmaster Architect"
+                level >= 10 -> "Systems Sentinel"
+                level >= 7 -> "Invariant Knight"
+                level >= 4 -> "Cache Ninja"
+                level >= 2 -> "Stack Hopper"
+                else -> "Spark Tadpole"
+            }
+            return ByteCompanionRank(
+                level = level,
+                title = title,
+                xpIntoLevel = xpInto,
+                xpForNextLevel = xpPerLevel,
+                progress = (xpInto.toFloat() / xpPerLevel.toFloat()).coerceIn(0f, 1f)
+            )
+        }
 
         fun evaluateBadges(
             profile: UserProfile,
@@ -243,10 +350,10 @@ class LocalHabitStore(
                 ),
                 MasteryBadge(
                     id = "polyglot_architect",
-                    title = "Polyglot Architect",
-                    subtitle = "Earn 250+ First-Principles XP",
-                    unlocked = profile.xp >= 250L,
-                    progressLabel = "${profile.xp.coerceAtMost(250L)}/250 XP"
+                    title = "Tower Climber",
+                    subtitle = "Reach Floor 5 in Invariant Tower",
+                    unlocked = habit.towerBestFloor >= 5,
+                    progressLabel = "F${habit.towerBestFloor.coerceAtMost(5)}/5"
                 )
             )
         }

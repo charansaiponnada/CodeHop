@@ -8,18 +8,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val FredokaFontFamily = FontFamily(
-    Font(R.font.fredoka, FontWeight.Normal),
-    Font(R.font.fredoka, FontWeight.Medium),
-    Font(R.font.fredoka, FontWeight.SemiBold),
-    Font(R.font.fredoka, FontWeight.Bold),
+// Departure-Mono-inspired retro pixel-grid display family
+val SilkscreenFontFamily = FontFamily(
+    Font(R.font.silkscreen, FontWeight.Normal),
+    Font(R.font.silkscreen, FontWeight.Medium),
+    Font(R.font.silkscreen, FontWeight.SemiBold),
+    Font(R.font.silkscreen, FontWeight.Bold),
 )
 
-val NunitoFontFamily = FontFamily(
-    Font(R.font.nunito, FontWeight.Normal),
-    Font(R.font.nunito, FontWeight.Medium),
-    Font(R.font.nunito, FontWeight.SemiBold),
-    Font(R.font.nunito, FontWeight.Bold),
+// Precision technical monospace for HUD counters, buttons, labels, and subheads
+val SpaceMonoFontFamily = FontFamily(
+    Font(R.font.space_mono, FontWeight.Normal),
+    Font(R.font.space_mono, FontWeight.Medium),
+    Font(R.font.space_mono, FontWeight.SemiBold),
+    Font(R.font.space_mono, FontWeight.Bold),
+)
+
+// Industrial neo-grotesk for crisp, high-legibility body copy & first-principles explanations
+val SpaceGroteskFontFamily = FontFamily(
+    Font(R.font.space_grotesk, FontWeight.Normal),
+    Font(R.font.space_grotesk, FontWeight.Medium),
+    Font(R.font.space_grotesk, FontWeight.SemiBold),
+    Font(R.font.space_grotesk, FontWeight.Bold),
 )
 
 val JetBrainsMonoFontFamily = FontFamily(
@@ -30,84 +40,86 @@ val JetBrainsMonoFontFamily = FontFamily(
 
 val Typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FredokaFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        lineHeight = 42.sp,
-        letterSpacing = (-0.5).sp
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = FredokaFontFamily,
+        fontFamily = SilkscreenFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
-        lineHeight = 34.sp
+        lineHeight = 36.sp,
+        letterSpacing = (-0.3).sp
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = SilkscreenFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.2).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = FredokaFontFamily,
+        fontFamily = SilkscreenFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp
-    ),
-    headlineSmall = TextStyle(
-        fontFamily = FredokaFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
-        lineHeight = 25.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FredokaFontFamily,
-        fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 24.sp
     ),
-    titleMedium = TextStyle(
-        fontFamily = NunitoFontFamily,
-        fontWeight = FontWeight.Bold,
+    headlineSmall = TextStyle(
+        fontFamily = SilkscreenFontFamily,
+        fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 22.sp
     ),
-    titleSmall = TextStyle(
-        fontFamily = NunitoFontFamily,
+    titleLarge = TextStyle(
+        fontFamily = SilkscreenFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.5.sp,
+        lineHeight = 21.sp
+    ),
+    titleMedium = TextStyle(
+        fontFamily = SpaceMonoFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.2).sp
+    ),
+    titleSmall = TextStyle(
+        fontFamily = SpaceMonoFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = NunitoFontFamily,
+        fontFamily = SpaceGroteskFontFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 23.sp
+        fontSize = 15.5.sp,
+        lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = NunitoFontFamily,
+        fontFamily = SpaceGroteskFontFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = NunitoFontFamily,
+        fontFamily = SpaceGroteskFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
+        fontSize = 12.5.sp,
+        lineHeight = 17.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = FredokaFontFamily,
+        fontFamily = SpaceMonoFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.4.sp
+        fontSize = 13.5.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.5.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = NunitoFontFamily,
+        fontFamily = SpaceMonoFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp,
         letterSpacing = 0.4.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = NunitoFontFamily,
+        fontFamily = SpaceMonoFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
+        fontSize = 10.5.sp,
         lineHeight = 14.sp,
         letterSpacing = 0.5.sp
     ),

@@ -36,6 +36,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -72,10 +73,13 @@ import com.example.ui.screens.ActiveFocusSprintScreen
 import com.example.ui.screens.AiCodeAuditArenaScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BigOPlaygroundScreen
+import com.example.ui.screens.BrainPuzzleTab
+import com.example.ui.screens.BrainPuzzlesScreen
 import com.example.ui.screens.FocusHubScreen
 import com.example.ui.screens.FocusScope
 import com.example.ui.screens.GroundUpLabScreen
 import com.example.ui.screens.HomePathScreen
+import com.example.ui.screens.InvariantTowerScreen
 import com.example.ui.screens.LessonMode
 import com.example.ui.screens.LessonRunnerScreen
 import com.example.ui.screens.OnboardingFlowScreen
@@ -95,7 +99,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             CodeHopTheme {
-                CodeHopRoot()
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) {
+                    CodeHopRoot()
+                }
             }
         }
     }
@@ -136,6 +146,8 @@ private sealed interface ActiveOverlay {
     data object MachineLab : ActiveOverlay
     data object AuditArena : ActiveOverlay
     data object BigOLab : ActiveOverlay
+    data object InvariantTower : ActiveOverlay
+    data class BrainPuzzles(val initialTab: BrainPuzzleTab = BrainPuzzleTab.WORDLE) : ActiveOverlay
 }
 
 @Composable
@@ -378,6 +390,37 @@ private fun CodeHopSessionApp(
                     return
                 }
 
+                ActiveOverlay.InvariantTower -> {
+                    InvariantTowerScreen(
+                        activeTrackId = data.activeTrack.id,
+                        activeTrackName = data.activeTrack.name,
+                        currentGems = data.profile.gems,
+                        currentXp = data.profile.xp,
+                        habitState = habitState,
+                        onBuyXpBooster = { vm.buyXpBooster() },
+                        onBuyTowerArmor = { vm.buyTowerArmor() },
+                        onBuyTowerScanners = { vm.buyTowerScanners() },
+                        onConsumePersistentScanner = { vm.useTowerScanner() },
+                        onExit = { activeOverlay = ActiveOverlay.None },
+                        onCompleteRun = { floors, xp, gems, clean, outcomes ->
+                            vm.completeTowerRun(floors, xp, gems, clean, outcomes)
+                            activeOverlay = ActiveOverlay.None
+                        }
+                    )
+                    return
+                }
+
+                is ActiveOverlay.BrainPuzzles -> {
+                    BrainPuzzlesScreen(
+                        initialTab = overlay.initialTab,
+                        onExit = { activeOverlay = ActiveOverlay.None },
+                        onClaimPuzzleReward = { xp, gems, title ->
+                            vm.claimBrainPuzzleReward(xp, gems, title)
+                        }
+                    )
+                    return
+                }
+
                 ActiveOverlay.None -> Unit
             }
 
@@ -513,6 +556,7 @@ private fun CodeHopSessionApp(
                             when (currentTab) {
                                 MainTab.LEARN -> HomePathScreen(
                                     data = data,
+                                    habitState = habitState,
                                     soundEnabled = habitState.soundEnabled,
                                     onToggleSound = { vm.toggleSound() },
                                     onSwitchTrack = { vm.switchTrack(it) },
@@ -543,6 +587,8 @@ private fun CodeHopSessionApp(
                                         )
                                     },
                                     onLaunchRecommendation = launchRecommended,
+                                    onOpenInvariantTower = { activeOverlay = ActiveOverlay.InvariantTower },
+                                    onOpenBrainPuzzles = { tab -> activeOverlay = ActiveOverlay.BrainPuzzles(tab) },
                                     onOpenMachineLab = { activeOverlay = ActiveOverlay.MachineLab },
                                     onOpenAuditArena = { activeOverlay = ActiveOverlay.AuditArena },
                                     onOpenBigOLab = { activeOverlay = ActiveOverlay.BigOLab },
@@ -569,6 +615,10 @@ private fun CodeHopSessionApp(
 
                                 MainTab.PRACTICE -> PracticeHubScreen(
                                     data = data,
+                                    towerBestFloor = habitState.towerBestFloor,
+                                    xpBoosterCharges = habitState.xpBoosterCharges,
+                                    onOpenInvariantTower = { activeOverlay = ActiveOverlay.InvariantTower },
+                                    onOpenBrainPuzzles = { tab -> activeOverlay = ActiveOverlay.BrainPuzzles(tab) },
                                     onOpenMachineLab = { activeOverlay = ActiveOverlay.MachineLab },
                                     onOpenAuditArena = { activeOverlay = ActiveOverlay.AuditArena },
                                     onOpenBigOLab = { activeOverlay = ActiveOverlay.BigOLab },

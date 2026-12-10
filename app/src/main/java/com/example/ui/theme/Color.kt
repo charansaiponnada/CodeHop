@@ -2,72 +2,72 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Electric Cobalt Brand Palette
-val EmeraldPrimary = Color(0xFF2563EB)   // Electric Royal Cobalt (Primary brand & CTA)
-val EmeraldShadow = Color(0xFF1D4ED8)
-val EmeraldSoft = Color(0xFFDBEAFE)
-val EmeraldDark = Color(0xFF1E3A8A)
+// Primary Hardware Brand Palette — International Signal Orange (Teenage Engineering / Braun industrial vibe)
+val EmeraldPrimary = Color(0xFFFF4F00)   // International Signal Orange (Primary brand & CTA)
+val EmeraldShadow = Color(0xFFCC3D00)
+val EmeraldSoft = Color(0xFFFFE7DB)
+val EmeraldDark = Color(0xFF7A2200)
 
-// Dedicated Verified Success Mint
-val SuccessMint = Color(0xFF10B981)
-val SuccessMintShadow = Color(0xFF059669)
-val SuccessMintSoft = Color(0xFFD1FAE5)
-val SuccessMintDark = Color(0xFF065F46)
+// Dedicated Verified Success — CRT Phosphor Terminal Green
+val SuccessMint = Color(0xFF00B86B)
+val SuccessMintShadow = Color(0xFF008A50)
+val SuccessMintSoft = Color(0xFFD8FCE8)
+val SuccessMintDark = Color(0xFF005230)
 
-// Secondary Solar Tangerine (Arcade Energy & Secondary Actions)
-val CobaltPrimary = Color(0xFFFF6B2B)    // Vibrant Solar Tangerine
-val CobaltShadow = Color(0xFFD94E14)
-val CobaltSoft = Color(0xFFFFEDE5)
+// Secondary Instrument Accent — Precision Oscilloscope Cobalt
+val CobaltPrimary = Color(0xFF0055FF)    // Precision Telemetry Blue
+val CobaltShadow = Color(0xFF003BB5)
+val CobaltSoft = Color(0xFFE0ECFF)
 
-// Streak & Blitz Sunflare Gold
-val AmberGold = Color(0xFFF59E0B)
-val AmberShadow = Color(0xFFB45309)
-val AmberSoft = Color(0xFFFEF3C7)
-val SunburstYellow = Color(0xFFFBBF24)
-val SunburstShadow = Color(0xFFD97706)
+// Streak & Boss Gold — Retro Nixie / Amber LED
+val AmberGold = Color(0xFFF5A600)
+val AmberShadow = Color(0xFFBD7E00)
+val AmberSoft = Color(0xFFFFF3CC)
+val SunburstYellow = Color(0xFFFFC42E)
+val SunburstShadow = Color(0xFFC99200)
 
-// First-Principles Mastery Orchid-Magenta
-val VioletPrimary = Color(0xFF9333EA)
-val VioletShadow = Color(0xFF6B21A8)
-val VioletSoft = Color(0xFFF3E8FF)
+// Relic & Tower Mastery — Synth Matrix Violet
+val VioletPrimary = Color(0xFF7C3AED)
+val VioletShadow = Color(0xFF5B21B6)
+val VioletSoft = Color(0xFFEDE9FE)
 
-// Focus Zen Glacier Cyan & Obsidian Indigo
-val FocusTeal = Color(0xFF06B6D4)
-val FocusTealShadow = Color(0xFF0891B2)
-val FocusCanvas = Color(0xFF090D1A)
-val FocusSurface = Color(0xFF131B2E)
-val FocusBorder = Color(0xFF26334D)
+// Focus Zen & Scanner — Radar Cyan & Matte Chassis Obsidian
+val FocusTeal = Color(0xFF00A8B5)
+val FocusTealShadow = Color(0xFF007C86)
+val FocusCanvas = Color(0xFF0C0E12)
+val FocusSurface = Color(0xFF151921)
+val FocusBorder = Color(0xFF282E3B)
 
-// Error / Heart Crimson Coral
-val CoralError = Color(0xFFEF4444)
-val CoralShadow = Color(0xFFB91C1C)
-val CoralSoft = Color(0xFFFEE2E2)
+// Error / Shield Break — Alarm Crimson
+val CoralError = Color(0xFFE63946)
+val CoralShadow = Color(0xFFB51F2B)
+val CoralSoft = Color(0xFFFDE2E4)
 
-// Warm Alabaster Light Surfaces & Neutrals
-val SnowCanvas = Color(0xFFFAF7F2)
-val PureWhite = Color(0xFFFFFFFF)
-val SoftBorder = Color(0xFFE7DFD5)
-val BorderShadow = Color(0xFFD4C9BC)
-val InkPrimary = Color(0xFF18181B)
-val InkSecondary = Color(0xFF52525B)
-val InkMuted = Color(0xFF8C857B)
+// Warm Industrial Chalk Light Surfaces & Hardware Neutrals
+val SnowCanvas = Color(0xFFF4F3EE)       // Matte Technical Paper / Hardware Off-White
+val PureWhite = Color(0xFFFFFFFF)        // Crisp Keycap White
+val SoftBorder = Color(0xFFD6D3C9)       // Precision Grid Hairline
+val BorderShadow = Color(0xFFB8B4A7)     // Machined Keycap Lip
+val InkPrimary = Color(0xFF111315)       // Carbon Ink Black
+val InkSecondary = Color(0xFF4A4E54)     // Technical Graphite
+val InkMuted = Color(0xFF7A7E85)         // Muted Legend Gray
 
-// Deep Obsidian Dark Theme Surfaces
-val MidnightCanvas = Color(0xFF0B0F1A)
-val MidnightSurface = Color(0xFF141B2D)
-val MidnightBorder = Color(0xFF283552)
-val CloudText = Color(0xFFF8FAFC)
-val CloudMuted = Color(0xFF94A3B8)
+// Deep Hardware Console Dark Theme Surfaces
+val MidnightCanvas = Color(0xFF0B0D11)
+val MidnightSurface = Color(0xFF141820)
+val MidnightBorder = Color(0xFF282E3B)
+val CloudText = Color(0xFFF4F5F7)
+val CloudMuted = Color(0xFF949BA8)
 
-// Tokyo-Night High-Contrast Code Editor Palette
-val CodeBg = Color(0xFF0D111C)
-val CodeBgElevated = Color(0xFF161D2F)
-val CodeBorder = Color(0xFF2A3654)
-val CodeText = Color(0xFFE2E8F0)
-val CodeKeyword = Color(0xFF38BDF8)
-val CodeString = Color(0xFFFBBF24)
-val CodeFunction = Color(0xFF34D399)
-val CodeComment = Color(0xFF64748B)
-val CodeLineNumber = Color(0xFF475569)
-val CodeBugHighlight = Color(0x44EF4444)
-val CodeSelectedHighlight = Color(0x3338BDF8)
+// CRT Phosphor & Signal Orange High-Contrast Code Editor Palette
+val CodeBg = Color(0xFF0C0F14)
+val CodeBgElevated = Color(0xFF151A23)
+val CodeBorder = Color(0xFF283040)
+val CodeText = Color(0xFFE6EAF0)
+val CodeKeyword = Color(0xFFFF7A33)      // Signal Orange Keywords
+val CodeString = Color(0xFFFFD166)       // Amber LED Strings
+val CodeFunction = Color(0xFF22E58B)     // CRT Phosphor Green Functions
+val CodeComment = Color(0xFF6B7280)
+val CodeLineNumber = Color(0xFF4B5563)
+val CodeBugHighlight = Color(0x44E63946)
+val CodeSelectedHighlight = Color(0x33FF4F00)

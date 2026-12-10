@@ -30,17 +30,20 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -106,7 +109,7 @@ fun Tactile3DButton(
     val effectiveBg = if (enabled) containerColor else SoftBorder
     val effectiveShadow = if (enabled) shadowColor else BorderShadow
     val effectiveContent = if (enabled) contentColor else InkMuted
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Box(
         modifier = modifier
@@ -175,7 +178,7 @@ fun TactileOptionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     accentColor: Color = MaterialTheme.colorScheme.secondary,
-    shadowColor: Color = BorderShadow,
+    shadowColor: Color = MaterialTheme.colorScheme.outlineVariant,
     surfaceColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = MaterialTheme.colorScheme.outline,
     enabled: Boolean = true,
@@ -192,10 +195,15 @@ fun TactileOptionCard(
         animationSpec = spring(stiffness = Spring.StiffnessHigh),
         label = "option_card_offset"
     )
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     val resolvedBorder = if (selected) accentColor else borderColor
     val resolvedShadow = if (selected) accentColor else shadowColor
-    val resolvedBg = if (selected) accentColor.copy(alpha = 0.12f) else surfaceColor
+    // Composite selected tint onto surfaceColor so the 3D bottom lip never bleeds through
+    val resolvedBg = if (selected) {
+        accentColor.copy(alpha = 0.14f).compositeOver(surfaceColor)
+    } else {
+        surfaceColor
+    }
 
     Box(
         modifier = modifier
@@ -230,7 +238,9 @@ fun TactileOptionCard(
                 .heightIn(min = 52.dp)
                 .padding(contentPadding)
         ) {
-            content()
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                content()
+            }
         }
     }
 }

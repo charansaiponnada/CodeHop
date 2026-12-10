@@ -28,10 +28,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Memory
@@ -41,6 +43,7 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.filled.Stairs
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -65,10 +68,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.HabitState
+import com.example.data.LocalHabitStore
 import com.example.domain.CurriculumCatalog
 import com.example.domain.CurriculumUnit
 import com.example.domain.LessonNode
@@ -80,11 +86,13 @@ import com.example.ui.components.TactileOptionCard
 import com.example.ui.components.TactilePathNode
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberShadow
+import com.example.ui.theme.AmberSoft
 import com.example.ui.theme.CobaltPrimary
 import com.example.ui.theme.CobaltShadow
 import com.example.ui.theme.CoralError
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.EmeraldShadow
+import com.example.ui.theme.FocusCanvas
 import com.example.ui.theme.FocusTeal
 import com.example.ui.theme.FocusTealShadow
 import com.example.ui.theme.PureWhite
@@ -98,12 +106,15 @@ import com.example.ui.viewmodel.CodeHopDashboardData
 @Composable
 fun HomePathScreen(
     data: CodeHopDashboardData,
+    habitState: HabitState,
     soundEnabled: Boolean,
     onToggleSound: () -> Unit,
     onSwitchTrack: (String) -> Unit,
     onStartLesson: (LessonNode) -> Unit,
     onStartBossExam: (CurriculumUnit) -> Unit,
     onLaunchRecommendation: () -> Unit,
+    onOpenInvariantTower: () -> Unit,
+    onOpenBrainPuzzles: (BrainPuzzleTab) -> Unit,
     onOpenMachineLab: () -> Unit,
     onOpenAuditArena: () -> Unit,
     onOpenBigOLab: () -> Unit,
@@ -241,6 +252,16 @@ fun HomePathScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // 0. Byte Companion Evolution & Invariant Tower Meta-Loop Card
+                item(key = "byte_companion_tower_card") {
+                    ByteCompanionTowerCard(
+                        xp = data.profile.xp,
+                        gems = data.profile.gems,
+                        habitState = habitState,
+                        onOpenTower = onOpenInvariantTower
+                    )
+                }
+
                 // 1. Recommended Next Smart Card (Deterministic AI-free engine)
                 item(key = "recommended_card") {
                     RecommendedActionCard(
@@ -259,6 +280,36 @@ fun HomePathScreen(
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            item {
+                                ModeQuickChip(
+                                    title = "Invariant Tower",
+                                    subtitle = if (habitState.towerBestFloor > 0) "Best F${habitState.towerBestFloor} · Relics" else "Roguelite Climb",
+                                    icon = Icons.Default.Stairs,
+                                    accent = VioletPrimary,
+                                    onClick = onOpenInvariantTower,
+                                    testTag = "quick_mode_tower"
+                                )
+                            }
+                            item {
+                                ModeQuickChip(
+                                    title = "ByteWordle",
+                                    subtitle = "5-Letter CS Puzzle",
+                                    icon = Icons.Default.GridView,
+                                    accent = SuccessMint,
+                                    onClick = { onOpenBrainPuzzles(BrainPuzzleTab.WORDLE) },
+                                    testTag = "quick_mode_wordle"
+                                )
+                            }
+                            item {
+                                ModeQuickChip(
+                                    title = "War Room Story",
+                                    subtitle = "Incident Missions",
+                                    icon = Icons.Default.AutoStories,
+                                    accent = EmeraldPrimary,
+                                    onClick = { onOpenBrainPuzzles(BrainPuzzleTab.STORY) },
+                                    testTag = "quick_mode_story"
+                                )
+                            }
                             item {
                                 ModeQuickChip(
                                     title = "Audit Arena",
@@ -1115,3 +1166,147 @@ private fun QuestRowItem(
         )
     }
 }
+
+@Composable
+private fun ByteCompanionTowerCard(
+    xp: Long,
+    gems: Long,
+    habitState: HabitState,
+    onOpenTower: () -> Unit
+) {
+    val rank = remember(xp, habitState.towerBestFloor) {
+        LocalHabitStore.computeByteRank(xp, habitState.towerBestFloor)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = FocusCanvas,
+        border = BorderStroke(1.5.dp, VioletPrimary.copy(alpha = 0.65f))
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val mascotRes = when {
+                    rank.level >= 10 -> R.drawable.img_mascot_victory_1796825068623
+                    rank.level >= 4 -> R.drawable.img_mascot_focus_1796825070774
+                    else -> R.drawable.img_mascot_welcome_1796825070106
+                }
+                Image(
+                    painter = painterResource(id = mascotRes),
+                    contentDescription = "Byte Companion Rank ${rank.title}",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            color = VioletPrimary,
+                            shape = RoundedCornerShape(999.dp)
+                        ) {
+                            Text(
+                                text = "LV.${rank.level}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = PureWhite,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        Text(
+                            text = rank.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = PureWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { rank.progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(7.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                        color = AmberGold,
+                        trackColor = PureWhite.copy(alpha = 0.16f)
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${rank.xpIntoLevel}/${rank.xpForNextLevel} XP to Lv.${rank.level + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.72f)
+                        )
+                        Text(
+                            text = "Tower Best: F${habitState.towerBestFloor}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = AmberGold
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (habitState.xpBoosterCharges > 0) {
+                        Surface(
+                            color = AmberSoft,
+                            shape = RoundedCornerShape(999.dp)
+                        ) {
+                            Text(
+                                text = "2x XP READY (x${habitState.xpBoosterCharges})",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = AmberShadow,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    } else {
+                        Surface(
+                            color = PureWhite.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(999.dp)
+                        ) {
+                            Text(
+                                text = "$gems Gems · Spend in Tower Loadout",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PureWhite.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+
+                Tactile3DButton(
+                    text = "CLIMB TOWER",
+                    onClick = onOpenTower,
+                    icon = Icons.Default.Stairs,
+                    containerColor = VioletPrimary,
+                    shadowColor = VioletShadow,
+                    height = 42.dp,
+                    lipDepth = 3.dp,
+                    modifier = Modifier.width(156.dp),
+                    testTag = "home_climb_tower_btn"
+                )
+            }
+        }
+    }
+}
+

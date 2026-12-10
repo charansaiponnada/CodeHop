@@ -182,9 +182,11 @@ class CodeHopViewModel(
             val todayKey = repository.currentUtcDayKey()
             val newStreak = computeUpdatedStreak(profile.streakDays, profile.lastActiveDayKey, todayKey)
             val newHearts = if (refillHearts) 5L else heartsRemaining.coerceIn(0L, 5L)
+            val boosted = earnedXp > 0L && habitStore.consumeXpBoosterIfActive()
+            val finalXp = if (boosted) earnedXp * 2L else earnedXp.coerceAtLeast(0L)
 
             repository.updateProfileStats(
-                xp = profile.xp + earnedXp.coerceAtLeast(0L),
+                xp = profile.xp + finalXp,
                 gems = profile.gems + earnedGems.coerceAtLeast(0L),
                 hearts = newHearts,
                 streakDays = newStreak,
@@ -205,6 +207,9 @@ class CodeHopViewModel(
                     lessonIndex = lesson.lessonIndex,
                     accuracy = accuracy
                 )
+                if (boosted) {
+                    _transientMessage.value = "2x XP Booster triggered! +$finalXp XP banked"
+                }
             } else if (bossUnit != null) {
                 repository.upsertLessonProgress(
                     lessonId = "boss_${bossUnit.id}",
@@ -213,7 +218,11 @@ class CodeHopViewModel(
                     lessonIndex = 99,
                     accuracy = maxOf(accuracy, 95)
                 )
-                _transientMessage.value = "Boss Crown conquered for ${bossUnit.title}! +$earnedXp XP"
+                _transientMessage.value = if (boosted) {
+                    "Boss Crown + 2x XP Booster! +$finalXp XP"
+                } else {
+                    "Boss Crown conquered for ${bossUnit.title}! +$finalXp XP"
+                }
             }
 
             habitStore.recordDailyActivity(todayKey)
@@ -346,6 +355,33 @@ class CodeHopViewModel(
         }
     }
 
+    fun claimBrainPuzzleReward(xp: Long, gems: Long, title: String) {
+        val current = (dashboardState.value as? UiState.Success)?.data ?: return
+        viewModelScope.launch {
+            val profile = current.profile
+            val todayKey = repository.currentUtcDayKey()
+            val newStreak = computeUpdatedStreak(profile.streakDays, profile.lastActiveDayKey, todayKey)
+            val safeXp = xp.coerceIn(10L, 250L)
+            val safeGems = gems.coerceIn(2L, 50L)
+
+            val res = repository.updateProfileStats(
+                xp = profile.xp + safeXp,
+                gems = profile.gems + safeGems,
+                hearts = profile.hearts,
+                streakDays = newStreak,
+                streakFreezes = profile.streakFreezes,
+                lastActiveDayKey = todayKey,
+                focusMinutesTotal = profile.focusMinutesTotal,
+                blitzBestScore = profile.blitzBestScore,
+                lessonsCompletedTotal = profile.lessonsCompletedTotal
+            )
+            habitStore.recordDailyActivity(todayKey)
+            if (res.isSuccess) {
+                _transientMessage.value = "+$safeXp XP & +$safeGems Gems · Solved $title!"
+            }
+        }
+    }
+
     fun buyStreakFreeze() {
         val current = (dashboardState.value as? UiState.Success)?.data ?: return
         val profile = current.profile
@@ -402,6 +438,139 @@ class CodeHopViewModel(
             )
             if (res.isSuccess) {
                 _transientMessage.value = "Hearts refilled to 5!"
+            }
+        }
+    }
+
+    fun buyXpBooster() {
+        val current = (dashboardState.value as? UiState.Success)?.data ?: return
+        val profile = current.profile
+        if (profile.gems < 25L) {
+            _transientMessage.value = "Earn 25 Gems from lessons or Tower climbs to buy a 2x XP Booster."
+            return
+        }
+        if (habitStore.state.value.xpBoosterCharges >= 10) {
+            _transientMessage.value = "Your 2x XP Booster bag is full!"
+            return
+        }
+        viewModelScope.launch {
+            val res = repository.updateProfileStats(
+                xp = profile.xp,
+                gems = profile.gems - 25L,
+                hearts = profile.hearts,
+                streakDays = profile.streakDays,
+                streakFreezes = profile.streakFreezes,
+                lastActiveDayKey = profile.lastActiveDayKey,
+                focusMinutesTotal = profile.focusMinutesTotal,
+                blitzBestScore = profile.blitzBestScore,
+                lessonsCompletedTotal = profile.lessonsCompletedTotal
+            )
+            if (res.isSuccess) {
+                habitStore.addXpBoosterCharge()
+                _transientMessage.value = "2x XP Booster ready for your next Tower run or lesson!"
+            }
+        }
+    }
+
+    fun buyTowerArmor() {
+        val current = (dashboardState.value as? UiState.Success)?.data ?: return
+        val profile = current.profile
+        if (habitStore.state.value.towerArmorBooster) {
+            _transientMessage.value = "Tower Armor is already equipped for your next climb!"
+            return
+        }
+        if (profile.gems < 20L) {
+            _transientMessage.value = "Earn 20 Gems to equip Tower Armor (+1 starting Shield)."
+            return
+        }
+        viewModelScope.launch {
+            val res = repository.updateProfileStats(
+                xp = profile.xp,
+                gems = profile.gems - 20L,
+                hearts = profile.hearts,
+                streakDays = profile.streakDays,
+                streakFreezes = profile.streakFreezes,
+                lastActiveDayKey = profile.lastActiveDayKey,
+                focusMinutesTotal = profile.focusMinutesTotal,
+                blitzBestScore = profile.blitzBestScore,
+                lessonsCompletedTotal = profile.lessonsCompletedTotal
+            )
+            if (res.isSuccess) {
+                habitStore.equipTowerArmorBooster()
+                _transientMessage.value = "Tower Armor equipped! Next climb starts with 4 Shields."
+            }
+        }
+    }
+
+    fun buyTowerScanners() {
+        val current = (dashboardState.value as? UiState.Success)?.data ?: return
+        val profile = current.profile
+        if (profile.gems < 15L) {
+            _transientMessage.value = "Earn 15 Gems to stock up on +2 Invariant Scanners."
+            return
+        }
+        if (habitStore.state.value.towerScannerCharges >= 12) {
+            _transientMessage.value = "Your Invariant Scanner bag is full!"
+            return
+        }
+        viewModelScope.launch {
+            val res = repository.updateProfileStats(
+                xp = profile.xp,
+                gems = profile.gems - 15L,
+                hearts = profile.hearts,
+                streakDays = profile.streakDays,
+                streakFreezes = profile.streakFreezes,
+                lastActiveDayKey = profile.lastActiveDayKey,
+                focusMinutesTotal = profile.focusMinutesTotal,
+                blitzBestScore = profile.blitzBestScore,
+                lessonsCompletedTotal = profile.lessonsCompletedTotal
+            )
+            if (res.isSuccess) {
+                habitStore.addTowerScanners(2)
+                _transientMessage.value = "+2 Invariant Scanners packed for your Tower climb!"
+            }
+        }
+    }
+
+    fun useTowerScanner(): Boolean = habitStore.consumeTowerScanner()
+
+    fun completeTowerRun(
+        floorsCleared: Int,
+        earnedXp: Long,
+        earnedGems: Long,
+        extractedCleanly: Boolean,
+        outcomes: List<ExerciseOutcome>
+    ) {
+        val current = (dashboardState.value as? UiState.Success)?.data ?: return
+        viewModelScope.launch {
+            val profile = current.profile
+            val todayKey = repository.currentUtcDayKey()
+            val newStreak = computeUpdatedStreak(profile.streakDays, profile.lastActiveDayKey, todayKey)
+            val prevBest = habitStore.state.value.towerBestFloor
+            val boosted = earnedXp > 0L && habitStore.consumeXpBoosterIfActive()
+            val finalXp = (if (boosted) earnedXp * 2L else earnedXp).coerceIn(10L, 2500L)
+            val finalGems = earnedGems.coerceIn(2L, 300L)
+
+            val res = repository.updateProfileStats(
+                xp = profile.xp + finalXp,
+                gems = profile.gems + finalGems,
+                hearts = profile.hearts,
+                streakDays = newStreak,
+                streakFreezes = profile.streakFreezes,
+                lastActiveDayKey = todayKey,
+                focusMinutesTotal = profile.focusMinutesTotal,
+                blitzBestScore = profile.blitzBestScore,
+                lessonsCompletedTotal = profile.lessonsCompletedTotal
+            )
+
+            habitStore.recordTowerRun(floorsCleared, todayKey)
+            persistExerciseOutcomes(outcomes, current.topicMastery)
+
+            if (res.isSuccess) {
+                val recordPrefix = if (floorsCleared > prevBest) "NEW RECORD F$floorsCleared! " else "Tower F$floorsCleared · "
+                val modeTag = if (extractedCleanly) "Banked" else "Salvaged"
+                val boostTag = if (boosted) " (2x XP!)" else ""
+                _transientMessage.value = "$recordPrefix$modeTag +$finalXp XP$boostTag & +$finalGems Gems"
             }
         }
     }

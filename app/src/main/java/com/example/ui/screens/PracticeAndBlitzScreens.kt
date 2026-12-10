@@ -25,14 +25,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.filled.Stairs
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -73,6 +77,7 @@ import com.example.ui.theme.CoralError
 import com.example.ui.theme.CoralShadow
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.EmeraldShadow
+import com.example.ui.theme.FocusCanvas
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SuccessMint
 import com.example.ui.theme.SunburstYellow
@@ -85,6 +90,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun PracticeHubScreen(
     data: CodeHopDashboardData,
+    towerBestFloor: Int,
+    xpBoosterCharges: Int,
+    onOpenInvariantTower: () -> Unit,
+    onOpenBrainPuzzles: (BrainPuzzleTab) -> Unit,
     onOpenMachineLab: () -> Unit,
     onOpenAuditArena: () -> Unit,
     onOpenBigOLab: () -> Unit,
@@ -115,10 +124,148 @@ fun PracticeHubScreen(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "AI-Code Audit Arena, Big-O Growth Lab, 8 Machine Tracers, Ghost Blitz, and SM-2 Radar.",
+                    text = "Invariant Tower Roguelite, AI-Code Audit Arena, Big-O Lab, 8 Machine Tracers, and SM-2 Radar.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            // 0. Invariant Tower Endless Single-Player Roguelite Card
+            item {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = FocusCanvas,
+                    border = BorderStroke(2.dp, VioletPrimary),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Stairs,
+                                    contentDescription = "Invariant Tower",
+                                    tint = AmberGold,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Invariant Tower",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = PureWhite
+                                )
+                            }
+                            Surface(
+                                color = AmberGold.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(999.dp)
+                            ) {
+                                Text(
+                                    text = if (towerBestFloor > 0) "BEST F$towerBestFloor" else "ROGUELITE",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = AmberGold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Climb endless CS floors, draft Relics every 3rd floor, beat Guardian Bosses on F5/F10, and spend Gems on 2x XP & Armor boosters.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PureWhite.copy(alpha = 0.82f)
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Tactile3DButton(
+                            text = if (xpBoosterCharges > 0) "CLIMB TOWER (2x XP ACTIVE)" else "ENTER INVARIANT TOWER",
+                            icon = Icons.Default.Stairs,
+                            containerColor = VioletPrimary,
+                            shadowColor = VioletShadow,
+                            onClick = onOpenInvariantTower,
+                            modifier = Modifier.fillMaxWidth(),
+                            testTag = "practice_open_tower_btn"
+                        )
+                    }
+                }
+            }
+
+            // 0.5 CS Brain Arcade (ByteWordle + Incident War Room Story + Bit Logic)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(2.dp, SuccessMint),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.GridView,
+                                    contentDescription = "CS Brain Arcade",
+                                    tint = SuccessMint,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "CS Brain Arcade",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Surface(
+                                color = SuccessMint.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "3 MINI-GAMES",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SuccessMint,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Sharpen critical dev thinking with 5-letter CS ByteWordle, branching Incident War Room stories, and 4-bit hardware logic.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Tactile3DButton(
+                                text = "BYTEWORDLE",
+                                icon = Icons.Default.GridView,
+                                containerColor = SuccessMint,
+                                shadowColor = com.example.ui.theme.SuccessMintShadow,
+                                height = 44.dp,
+                                onClick = { onOpenBrainPuzzles(BrainPuzzleTab.WORDLE) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "practice_open_wordle_btn"
+                            )
+                            Tactile3DButton(
+                                text = "STORY MODE",
+                                icon = Icons.Default.AutoStories,
+                                containerColor = EmeraldPrimary,
+                                shadowColor = EmeraldShadow,
+                                height = 44.dp,
+                                onClick = { onOpenBrainPuzzles(BrainPuzzleTab.STORY) },
+                                modifier = Modifier.weight(1f),
+                                testTag = "practice_open_story_btn"
+                            )
+                        }
+                    }
+                }
             }
 
             // 0a. AI-Code Audit Arena + Big-O Complexity Lab Row
