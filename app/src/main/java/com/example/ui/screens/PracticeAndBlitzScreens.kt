@@ -80,7 +80,9 @@ import com.example.ui.theme.CoralError
 import com.example.ui.theme.CoralShadow
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.EmeraldShadow
+import com.example.ui.theme.FocusBorder
 import com.example.ui.theme.FocusCanvas
+import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SuccessMint
 import com.example.ui.theme.SunburstYellow
@@ -134,12 +136,12 @@ fun PracticeHubScreen(
                 )
             }
 
-            // 1. Single Hero Feature Card: Invariant Tower
+            // 1. Single Hero Feature Card: Invariant Tower (Flat obsidian hardware surface)
             item {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = FocusCanvas,
-                    border = BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.55f)),
+                    border = BorderStroke(1.dp, FocusBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -152,8 +154,8 @@ fun PracticeHubScreen(
                                 Icon(
                                     imageVector = Icons.Default.Stairs,
                                     contentDescription = "Invariant Tower",
-                                    tint = AmberGold,
-                                    modifier = Modifier.size(22.dp)
+                                    tint = PureWhite,
+                                    modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
@@ -163,20 +165,20 @@ fun PracticeHubScreen(
                                 )
                             }
                             Text(
-                                text = if (towerBestFloor > 0) "BEST F$towerBestFloor" else "ROGUELITE",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = if (towerBestFloor > 0) "BEST FL ${towerBestFloor.toString().padStart(2, '0')}" else "ENDLESS",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = AmberGold
                             )
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Climb endless CS floors, draft Relics, and push your luck for bonus XP & Gems.",
+                            text = "Climb endless CS floors, draft Relics every 3rd floor, and bank your vault before shields break.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PureWhite.copy(alpha = 0.78f)
+                            color = PureWhite.copy(alpha = 0.76f)
                         )
                         Spacer(Modifier.height(14.dp))
                         Tactile3DButton(
-                            text = if (xpBoosterCharges > 0) "CLIMB (2x XP READY)" else "ENTER TOWER",
+                            text = if (xpBoosterCharges > 0) "CLIMB TOWER (2x XP)" else "DESCEND INTO TOWER",
                             containerColor = EmeraldPrimary,
                             shadowColor = EmeraldShadow,
                             height = 46.dp,
@@ -188,12 +190,12 @@ fun PracticeHubScreen(
                 }
             }
 
-            // 2. Quiet 3-Tile Brain Puzzles Row
+            // 2. Monochrome 3-Tile Brain Puzzles Row with crisp hardware index codes
             item {
                 Column {
                     Text(
                         text = "BRAIN PUZZLES",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
@@ -202,28 +204,28 @@ fun PracticeHubScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         PracticePuzzleTile(
+                            indexCode = "01",
                             title = "Wordle",
                             subtitle = "5-letter CS",
                             icon = Icons.Default.GridView,
-                            accent = SuccessMint,
                             onClick = { onOpenBrainPuzzles(BrainPuzzleTab.WORDLE) },
                             modifier = Modifier.weight(1f),
                             testTag = "practice_open_wordle_btn"
                         )
                         PracticePuzzleTile(
+                            indexCode = "02",
                             title = "War Room",
-                            subtitle = "Story mode",
+                            subtitle = "Incidents",
                             icon = Icons.Default.AutoStories,
-                            accent = EmeraldPrimary,
                             onClick = { onOpenBrainPuzzles(BrainPuzzleTab.STORY) },
                             modifier = Modifier.weight(1f),
                             testTag = "practice_open_story_btn"
                         )
                         PracticePuzzleTile(
+                            indexCode = "03",
                             title = "Bit Logic",
                             subtitle = "4-bit ALU",
                             icon = Icons.Default.Memory,
-                            accent = CobaltPrimary,
                             onClick = { onOpenBrainPuzzles(BrainPuzzleTab.BIT_LOGIC) },
                             modifier = Modifier.weight(1f),
                             testTag = "practice_open_bitlogic_btn"
@@ -232,17 +234,17 @@ fun PracticeHubScreen(
                 }
             }
 
-            // 3. Unified Clean Engineering Labs List Card (Zero rainbow clutter)
+            // 3. Unified Monochrome Engineering Labs List with technical mode tags
             item {
                 Column {
                     Text(
                         text = "ENGINEERING LABS",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                         modifier = Modifier.fillMaxWidth()
@@ -250,35 +252,35 @@ fun PracticeHubScreen(
                         Column {
                             PracticeLabRow(
                                 icon = Icons.Default.Security,
-                                tint = EmeraldPrimary,
+                                tag = "DIFF",
                                 title = "AI-Code Audit Arena",
                                 subtitle = "Spot subtle LLM bugs or approve clean PRs",
                                 onClick = onOpenAuditArena,
                                 testTag = "practice_open_audit_btn"
                             )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                             PracticeLabRow(
                                 icon = Icons.Default.ShowChart,
-                                tint = CobaltPrimary,
+                                tag = "O(N)",
                                 title = "Big-O Growth Lab",
                                 subtitle = "Interactive n-slider curves & latency math",
                                 onClick = onOpenBigOLab,
                                 testTag = "practice_open_bigo_btn"
                             )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                             PracticeLabRow(
                                 icon = Icons.Default.Memory,
-                                tint = VioletPrimary,
+                                tag = "CPU",
                                 title = "Ground-Up Machine Lab",
                                 subtitle = "8 frame-by-frame RAM, Stack & Cache tracers",
                                 onClick = onOpenMachineLab,
                                 testTag = "practice_open_machine_lab_btn"
                             )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                             PracticeLabRow(
                                 icon = Icons.Default.Bolt,
-                                tint = AmberGold,
-                                title = "60s Ghost Blitz",
+                                tag = "60S",
+                                title = "Ghost Blitz",
                                 subtitle = "Race your Personal Best (${data.profile.blitzBestScore} pts)",
                                 onClick = { onStartBlitz(blitzSeconds, blitzAllTracks) },
                                 testTag = "launch_blitz_button"
@@ -719,7 +721,7 @@ fun TimedBlitzScreen(
                         enabled = interactionState.canCheck,
                         containerColor = if (feverMode) SunburstYellow else EmeraldPrimary,
                         shadowColor = if (feverMode) AmberShadow else EmeraldShadow,
-                        contentColor = if (feverMode) Color(0xFF1E293B) else PureWhite,
+                        contentColor = if (feverMode) InkPrimary else PureWhite,
                         onClick = {
                             val correct = interactionState.evaluateAnswer()
                             outcomes.add(ExerciseOutcome(currentExercise, correct, true))
@@ -758,10 +760,10 @@ fun TimedBlitzScreen(
 
 @Composable
 private fun PracticePuzzleTile(
+    indexCode: String,
     title: String,
     subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     testTag: String
@@ -770,18 +772,29 @@ private fun PracticePuzzleTile(
         modifier = modifier
             .testTag(testTag)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = accent,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = indexCode,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
@@ -801,7 +814,7 @@ private fun PracticePuzzleTile(
 @Composable
 private fun PracticeLabRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: Color,
+    tag: String,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -818,8 +831,8 @@ private fun PracticeLabRow(
         Icon(
             imageVector = icon,
             contentDescription = title,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -835,11 +848,23 @@ private fun PracticeLabRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Surface(
+            shape = RoundedCornerShape(4.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Text(
+                text = tag,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+            )
+        }
+        Spacer(Modifier.width(6.dp))
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }

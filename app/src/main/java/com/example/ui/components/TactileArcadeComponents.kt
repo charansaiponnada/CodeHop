@@ -71,8 +71,10 @@ import com.example.ui.theme.CodeLineNumber
 import com.example.ui.theme.CodeString
 import com.example.ui.theme.CodeText
 import com.example.ui.theme.CodeTextStyle
+import com.example.ui.theme.CoralError
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.EmeraldShadow
+import com.example.ui.theme.FocusTeal
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SoftBorder
@@ -80,8 +82,8 @@ import com.example.ui.theme.SunburstYellow
 import com.example.ui.theme.VioletPrimary
 
 /**
- * Signature Duolingo-style chunky 3D pressable button with bottom shadow lip
- * and spring press-down physics.
+ * Machined mechanical keycap button with crisp 2.5dp press travel
+ * and spring return physics.
  */
 @Composable
 fun Tactile3DButton(
@@ -93,8 +95,8 @@ fun Tactile3DButton(
     contentColor: Color = PureWhite,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    height: Dp = 54.dp,
-    lipDepth: Dp = 4.dp,
+    height: Dp = 50.dp,
+    lipDepth: Dp = 2.5.dp,
     testTag: String? = null
 ) {
     val haptic = LocalHapticFeedback.current
@@ -106,10 +108,10 @@ fun Tactile3DButton(
         label = "tactile_press_offset"
     )
 
-    val effectiveBg = if (enabled) containerColor else SoftBorder
-    val effectiveShadow = if (enabled) shadowColor else BorderShadow
-    val effectiveContent = if (enabled) contentColor else InkMuted
-    val shape = RoundedCornerShape(12.dp)
+    val effectiveBg = if (enabled) containerColor else MaterialTheme.colorScheme.surfaceVariant
+    val effectiveShadow = if (enabled) shadowColor else MaterialTheme.colorScheme.outline
+    val effectiveContent = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val shape = RoundedCornerShape(10.dp)
 
     Box(
         modifier = modifier
@@ -189,18 +191,18 @@ fun TactileOptionCard(
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val lip = 3.dp
+    val lip = 2.dp
     val pressOffset by animateDpAsState(
         targetValue = if (isPressed && enabled) lip else 0.dp,
         animationSpec = spring(stiffness = Spring.StiffnessHigh),
         label = "option_card_offset"
     )
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
     val resolvedBorder = if (selected) accentColor else borderColor
     val resolvedShadow = if (selected) accentColor else shadowColor
-    // Composite selected tint onto surfaceColor so the 3D bottom lip never bleeds through
+    // Composite selected tint onto surfaceColor so the bottom keycap lip never bleeds through
     val resolvedBg = if (selected) {
-        accentColor.copy(alpha = 0.14f).compositeOver(surfaceColor)
+        accentColor.copy(alpha = 0.11f).compositeOver(surfaceColor)
     } else {
         surfaceColor
     }
@@ -234,8 +236,8 @@ fun TactileOptionCard(
                 .offset(y = pressOffset)
                 .clip(shape)
                 .background(resolvedBg)
-                .border(BorderStroke(2.dp, resolvedBorder), shape)
-                .heightIn(min = 52.dp)
+                .border(BorderStroke(if (selected) 1.5.dp else 1.dp, resolvedBorder), shape)
+                .heightIn(min = 50.dp)
                 .padding(contentPadding)
         ) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -394,23 +396,23 @@ fun PrinciplePillarChip(
     darkSurface: Boolean = false
 ) {
     val tint = when (pillar) {
-        PrinciplePillar.AI_CODE_AUDIT -> Color(0xFFFF6B6B)
+        PrinciplePillar.AI_CODE_AUDIT -> CoralError
         PrinciplePillar.MEMORY_LAYOUT -> VioletPrimary
         PrinciplePillar.TIME_SPACE -> AmberGold
-        PrinciplePillar.CONCURRENCY -> Color(0xFF14B8A6)
+        PrinciplePillar.CONCURRENCY -> FocusTeal
         else -> MaterialTheme.colorScheme.secondary
     }
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        color = tint.copy(alpha = if (darkSurface) 0.22f else 0.13f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.45f))
+        shape = RoundedCornerShape(6.dp),
+        color = tint.copy(alpha = if (darkSurface) 0.18f else 0.10f),
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.4f))
     ) {
         Text(
             text = pillar.label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             color = if (darkSurface) tint.copy(alpha = 0.95f) else tint,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
     }
 }
@@ -424,9 +426,9 @@ fun CodeSurfaceCard(
     val lines = remember(code) { code.lines() }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(10.dp),
         color = CodeBg,
-        border = BorderStroke(1.5.dp, CodeBorder)
+        border = BorderStroke(1.dp, CodeBorder)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             lines.forEachIndexed { idx, line ->

@@ -58,9 +58,15 @@ import com.example.data.HabitState
 import com.example.data.MasteryBadge
 import com.example.data.firebase.GoalType
 import com.example.data.firebase.PreferredMode
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableIntStateOf
+import com.example.audio.ArcadeSoundEngine
+import com.example.audio.SoundCue
+import com.example.domain.ByteEmotionEngine
 import com.example.domain.CurriculumCatalog
 import com.example.domain.PrinciplePillar
 import com.example.domain.Sm2CognitiveEngine
+import com.example.ui.components.ByteMascotCanvas
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.components.TactileOptionCard
 import com.example.ui.theme.AmberGold
@@ -107,41 +113,52 @@ fun ProfileScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Identity & League Banner
+            // Identity & Live Byte Companion Mood Banner
             item {
+                val isFocusMode = habitState.experienceMode == AppExperienceMode.GOAL_FOCUS
+                val profileByteMood = remember(profile, habitState, isFocusMode) {
+                    ByteEmotionEngine.resolveProfileMood(profile, habitState, isFocusMode)
+                }
+                var profilePoke by remember { mutableIntStateOf(0) }
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(18.dp)
+                        modifier = Modifier.padding(16.dp)
                     ) {
-                        Box(
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.background,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier
-                                .size(60.dp)
-                                .clip(CircleShape)
-                                .background(EmeraldPrimary),
-                            contentAlignment = Alignment.Center
+                                .testTag("profile_byte_mascot")
+                                .clickable {
+                                    profilePoke += 1
+                                    ArcadeSoundEngine.play(SoundCue.TAP)
+                                }
                         ) {
-                            Text(
-                                text = profile.displayName.take(1).uppercase(),
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = PureWhite
+                            ByteMascotCanvas(
+                                mood = profileByteMood.mood,
+                                size = 56.dp,
+                                pokeTrigger = profilePoke,
+                                modifier = Modifier.padding(2.dp)
                             )
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = profile.displayName,
-                                style = MaterialTheme.typography.headlineSmall
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.height(4.dp))
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = VioletPrimary.copy(alpha = 0.14f)
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -150,17 +167,23 @@ fun ProfileScreen(
                                     Icon(
                                         imageVector = Icons.Default.WorkspacePremium,
                                         contentDescription = "League",
-                                        tint = VioletPrimary,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = if (isDemoMode) "${data.league.title} · MVP Demo" else data.league.title,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = VioletPrimary
+                                        text = if (isDemoMode) "${data.league.title} · ${profileByteMood.moodTag}" else "${data.league.title} · ${profileByteMood.moodTag}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = profileByteMood.caption,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -169,7 +192,7 @@ fun ProfileScreen(
             // Workspace Mode & Theme Selector (Goal Focus vs Full Arcade)
             item {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
@@ -177,12 +200,12 @@ fun ProfileScreen(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = "WORKSPACE MODE & THEME",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Switch between distraction-free goal focus and the full arcade experience.",
+                            text = "Switch between distraction-free goal focus and the full arcade workspace.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -221,22 +244,23 @@ fun ProfileScreen(
                 }
             }
 
-            // 4 Core Arcade Metrics
+            // 4 Core Telemetry Metrics (Monochrome ink, zero rainbow overload)
             item {
+                val inkTint = MaterialTheme.colorScheme.onSurface
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         ProfileStatTile(
                             icon = Icons.Default.LocalFireDepartment,
                             value = "${profile.streakDays}d",
                             label = "Day Streak",
-                            tint = AmberGold,
+                            tint = inkTint,
                             modifier = Modifier.weight(1f)
                         )
                         ProfileStatTile(
                             icon = Icons.Default.Star,
                             value = "${profile.xp}",
                             label = "Total XP",
-                            tint = EmeraldPrimary,
+                            tint = inkTint,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -245,14 +269,14 @@ fun ProfileScreen(
                             icon = Icons.Default.SelfImprovement,
                             value = "${profile.focusMinutesTotal}m",
                             label = "Focus Sprints",
-                            tint = FocusTeal,
+                            tint = inkTint,
                             modifier = Modifier.weight(1f)
                         )
                         ProfileStatTile(
                             icon = Icons.Default.Bolt,
                             value = "${profile.blitzBestScore}",
                             label = "Blitz PB Ghost",
-                            tint = CobaltPrimary,
+                            tint = inkTint,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -261,10 +285,11 @@ fun ProfileScreen(
 
             // Synthesized Arcade Audio Toggle Card
             item {
+                val activeAccent = MaterialTheme.colorScheme.primary
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -275,17 +300,18 @@ fun ProfileScreen(
                             imageVector = if (habitState.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp
                             else Icons.AutoMirrored.Filled.VolumeOff,
                             contentDescription = "Sound effects toggle",
-                            tint = if (habitState.soundEnabled) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Arcade Audio & Chimes",
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Synthesized feedback bursts (auto-muted in Strict Zen)",
+                                text = "Synthesized audio cues (auto-muted in Strict Zen)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -293,7 +319,7 @@ fun ProfileScreen(
                         Switch(
                             checked = habitState.soundEnabled,
                             onCheckedChange = { onToggleSound() },
-                            colors = SwitchDefaults.colors(checkedTrackColor = EmeraldPrimary, checkedThumbColor = PureWhite),
+                            colors = SwitchDefaults.colors(checkedTrackColor = activeAccent, checkedThumbColor = PureWhite),
                             modifier = Modifier.testTag("profile_sound_switch")
                         )
                     }

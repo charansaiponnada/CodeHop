@@ -29,12 +29,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Hexagon
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Shield
@@ -60,7 +60,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -74,9 +73,13 @@ import com.example.audio.ArcadeSoundEngine
 import com.example.audio.SoundCue
 import com.example.data.HabitState
 import com.example.data.LocalHabitStore
+import com.example.domain.ByteEmotionEngine
+import com.example.domain.ByteMood
 import com.example.domain.CurriculumCatalog
 import com.example.domain.Exercise
 import com.example.domain.ExerciseDifficulty
+import com.example.ui.components.ByteCompanionStrip
+import com.example.ui.components.BytePortraitCard
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberShadow
@@ -350,89 +353,74 @@ fun InvariantTowerScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Hero Tower Banner
+                    BytePortraitCard(
+                        mood = ByteMood.DETERMINED,
+                        contentDescription = "Byte wearing a signal-orange headband ready to climb the Invariant Tower",
+                        height = 148.dp,
+                        darkSurface = true
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    // Flat Matte Hardware Console Hero (Zero multi-stop gradient slop)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = FocusCanvas,
-                        border = BorderStroke(1.5.dp, VioletPrimary.copy(alpha = 0.55f))
+                        border = BorderStroke(1.dp, FocusBorder)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            FocusCanvas,
-                                            VioletShadow.copy(alpha = 0.55f),
-                                            EmeraldPrimary.copy(alpha = 0.30f)
-                                        )
-                                    )
-                                )
-                                .padding(20.dp)
-                        ) {
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Surface(
-                                        color = AmberGold.copy(alpha = 0.22f),
-                                        shape = RoundedCornerShape(999.dp)
-                                    ) {
-                                        Text(
-                                            text = "SOLO ROGUELITE CLIMB",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = AmberGold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = "BEST: F${habitState.towerBestFloor}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = PureWhite
-                                    )
-                                }
-                                Spacer(Modifier.height(10.dp))
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Text(
-                                    text = "Climb Endless Floors. Draft Relics. Push Your Luck.",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    color = PureWhite,
-                                    fontWeight = FontWeight.ExtraBold
+                                    text = "TOWER // SOLO CLIMB",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AmberGold
                                 )
-                                Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "Every 3rd floor unlocks a Relic Draft. Every 5th floor is a Guardian Boss (3x Loot). Extract anytime to bank 100%, or risk falling to 40% salvage if shields break.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = PureWhite.copy(alpha = 0.84f)
+                                    text = "BEST FL ${habitState.towerBestFloor.toString().padStart(2, '0')}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = PureWhite
                                 )
-                                Spacer(Modifier.height(14.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    TowerRulePill(
-                                        icon = Icons.Default.Shield,
-                                        text = if (habitState.towerArmorBooster) "4 Shields" else "3 Shields",
-                                        tint = SuccessMint,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TowerRulePill(
-                                        icon = Icons.Default.AutoAwesome,
-                                        text = "Relic F3/F6",
-                                        tint = VioletPrimary,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TowerRulePill(
-                                        icon = Icons.Default.WorkspacePremium,
-                                        text = "Boss F5/F10",
-                                        tint = AmberGold,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = "Climb Endless Floors. Draft Relics. Push Your Luck.",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = PureWhite
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Every 3rd floor unlocks a Relic Draft. Every 5th floor is a Guardian Boss (3x Loot). Extract anytime to bank 100%, or drop to 40% salvage if shields break.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PureWhite.copy(alpha = 0.78f)
+                            )
+                            Spacer(Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                TowerRulePill(
+                                    icon = Icons.Default.Shield,
+                                    text = if (habitState.towerArmorBooster) "4 Shields" else "3 Shields",
+                                    tint = SuccessMint,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TowerRulePill(
+                                    icon = Icons.Default.Hexagon,
+                                    text = "Relic F3/F6",
+                                    tint = VioletPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TowerRulePill(
+                                    icon = Icons.Default.WorkspacePremium,
+                                    text = "Boss F5/F10",
+                                    tint = AmberGold,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
@@ -749,6 +737,23 @@ fun InvariantTowerScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Column(modifier = Modifier.widthIn(max = 600.dp)) {
+                        val towerByteSnapshot = remember(shields, feverMultiplier, floorResult, isBossFloor) {
+                            ByteEmotionEngine.resolveTowerMood(
+                                phase = "CLIMBING",
+                                shields = shields,
+                                feverMultiplier = feverMultiplier,
+                                justTookDamage = floorResult == false,
+                                isBossFloor = isBossFloor
+                            )
+                        }
+                        ByteCompanionStrip(
+                            snapshot = towerByteSnapshot,
+                            compact = true,
+                            darkSurface = isBossFloor,
+                            modifier = Modifier.padding(bottom = 10.dp),
+                            testTag = "tower_byte_reaction_strip"
+                        )
+
                         AnimatedVisibility(visible = scannerRevealed) {
                             Surface(
                                 modifier = Modifier
@@ -1067,7 +1072,28 @@ fun InvariantTowerScreen(
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(16.dp))
+                    BytePortraitCard(
+                        mood = ByteMood.THINKING,
+                        contentDescription = "Byte pondering which Relic to draft",
+                        height = 136.dp,
+                        darkSurface = true
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    ByteCompanionStrip(
+                        snapshot = remember(shields) {
+                            ByteEmotionEngine.resolveTowerMood(
+                                phase = "RELIC_DRAFT",
+                                shields = shields,
+                                feverMultiplier = 1,
+                                justTookDamage = false,
+                                isBossFloor = false
+                            )
+                        },
+                        compact = true,
+                        darkSurface = true
+                    )
+                    Spacer(Modifier.height(18.dp))
 
                     relicChoices.forEach { relic ->
                         Surface(
@@ -1192,16 +1218,10 @@ fun InvariantTowerScreen(
                     modifier = Modifier.widthIn(max = 520.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Image(
-                        painter = painterResource(
-                            id = if (extractedCleanly) R.drawable.img_mascot_victory_1796825068623
-                            else R.drawable.img_mascot_focus_1796825070774
-                        ),
+                    BytePortraitCard(
+                        mood = if (extractedCleanly) ByteMood.PROUD else ByteMood.ENCOURAGING,
                         contentDescription = "Byte Tower Summary",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(120.dp)
-                            .clip(CircleShape)
+                        height = 156.dp
                     )
                     Spacer(Modifier.height(14.dp))
 

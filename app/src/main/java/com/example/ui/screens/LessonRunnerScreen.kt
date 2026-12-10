@@ -62,9 +62,13 @@ import androidx.compose.material.icons.filled.Verified
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
 import com.example.audio.SoundCue
+import com.example.domain.ByteEmotionEngine
+import com.example.domain.ByteMood
 import com.example.domain.Exercise
 import com.example.domain.LessonNode
 import com.example.domain.PrinciplePillar
+import com.example.ui.components.ByteCompanionStrip
+import com.example.ui.components.BytePortraitCard
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.theme.AmberGold
 import com.example.ui.theme.AmberShadow
@@ -159,13 +163,12 @@ fun LessonRunnerScreen(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Default.Error,
-                    contentDescription = "Boss exam failed",
-                    tint = CoralError,
-                    modifier = Modifier.size(72.dp)
+                BytePortraitCard(
+                    mood = ByteMood.ENCOURAGING,
+                    contentDescription = "Byte encouraging you to retry the Boss Exam",
+                    height = 164.dp
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = "Boss Exam Unfinished",
                     style = MaterialTheme.typography.displayLarge,
@@ -406,7 +409,32 @@ fun LessonRunnerScreen(
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
+
+                val lessonByteSnapshot = remember(
+                    feedbackState,
+                    showMentalHint,
+                    combo,
+                    isBoss,
+                    bossSecondsLeft,
+                    hearts
+                ) {
+                    ByteEmotionEngine.resolveLessonMood(
+                        feedbackState = feedbackState,
+                        showMentalHint = showMentalHint,
+                        combo = combo,
+                        isBoss = isBoss,
+                        bossSecondsLeft = bossSecondsLeft,
+                        hearts = hearts
+                    )
+                }
+                ByteCompanionStrip(
+                    snapshot = lessonByteSnapshot,
+                    compact = true,
+                    testTag = "lesson_byte_reaction_strip"
+                )
+
+                Spacer(Modifier.height(10.dp))
 
                 ExerciseInteractiveCard(
                     exercise = currentExercise,
@@ -607,13 +635,10 @@ private fun LessonVictoryView(
         ) {
             Spacer(Modifier.height(12.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_mascot_victory_1796825068623),
+                BytePortraitCard(
+                    mood = ByteMood.PROUD,
                     contentDescription = "Byte celebrating with a golden trophy",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(210.dp)
-                        .clip(RoundedCornerShape(28.dp))
+                    height = 180.dp
                 )
                 Spacer(Modifier.height(20.dp))
                 Text(

@@ -46,9 +46,15 @@ CodeHop is a 100% AI-free, offline-friendly Android application built with Kotli
 ## Building Locally
 
 1. Clone the repository and open it in Android Studio (or build from the command line with JDK 17/21).
-2. Decode the included debug keystore (if `debug.keystore` is not already present):
+2. Ensure `debug.keystore` exists at the project root (decode `debug.keystore.base64` if present, or generate one):
    ```bash
-   base64 -d debug.keystore.base64 > debug.keystore
+   if [ -f debug.keystore.base64 ]; then
+     base64 -d debug.keystore.base64 > debug.keystore
+   else
+     keytool -genkeypair -noprompt -keystore debug.keystore -storepass android \
+       -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+       -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+   fi
    ```
 3. Build a debug APK:
    ```bash

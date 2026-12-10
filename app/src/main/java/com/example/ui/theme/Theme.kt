@@ -9,8 +9,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val ColorSurfaceVariantLight = androidx.compose.ui.graphics.Color(0xFFE8E6DF)
-
 private val LightColorScheme = lightColorScheme(
     primary = EmeraldPrimary,
     onPrimary = PureWhite,
@@ -28,7 +26,7 @@ private val LightColorScheme = lightColorScheme(
     onBackground = InkPrimary,
     surface = PureWhite,
     onSurface = InkPrimary,
-    surfaceVariant = ColorSurfaceVariantLight,
+    surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = InkSecondary,
     outline = SoftBorder,
     outlineVariant = BorderShadow,
@@ -65,20 +63,21 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer = CoralSoft,
 )
 
+// Machined industrial hardware corner radii (crisp 6-14dp instead of bubbly 20-28dp)
 val CodeHopShapes = Shapes(
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(20.dp)
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp)
 )
 
 private val FocusLightColorScheme = LightColorScheme.copy(
     primary = FocusTeal,
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFFD9F4F7),
+    primaryContainer = FocusTealSoft,
     onPrimaryContainer = FocusTealShadow,
     secondary = CobaltPrimary,
-    background = androidx.compose.ui.graphics.Color(0xFFF6F8FA),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFE9EEF2)
+    background = FocusLightCanvas,
+    surfaceVariant = FocusLightSurfaceVariant
 )
 
 private val FocusDarkColorScheme = DarkColorScheme.copy(

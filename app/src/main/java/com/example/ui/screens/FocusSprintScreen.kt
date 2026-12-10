@@ -61,9 +61,14 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
 import com.example.audio.SoundCue
+import com.example.domain.ByteEmotionEngine
+import com.example.domain.ByteMood
 import com.example.domain.CurriculumCatalog
 import com.example.domain.Exercise
 import com.example.domain.Sm2CognitiveEngine
+import com.example.ui.components.ByteCompanionStrip
+import com.example.ui.components.ByteMascotCanvas
+import com.example.ui.components.BytePortraitCard
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.components.TactileOptionCard
 import com.example.ui.theme.CloudMuted
@@ -122,43 +127,53 @@ fun FocusHubScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = FocusTeal.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, FocusTeal.copy(alpha = 0.5f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SelfImprovement,
-                        contentDescription = null,
-                        tint = FocusTeal,
-                        modifier = Modifier.size(16.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(FocusTeal)
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "DISTRACTION-FREE FLOW LOCK-IN",
+                        text = "FOCUS // DEEP FLOW",
                         style = MaterialTheme.typography.labelSmall,
-                        color = FocusTeal
+                        color = CloudMuted
                     )
                 }
+                Text(
+                    text = "NO HEARTS LOST",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = FocusTeal
+                )
             }
 
             Spacer(Modifier.height(14.dp))
 
-            Image(
-                painter = painterResource(id = R.drawable.img_mascot_focus_1796825070774),
+            BytePortraitCard(
+                mood = ByteMood.CALM_ZEN,
                 contentDescription = "Byte meditating inside a calm teal focus aura",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(185.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                height = 172.dp,
+                darkSurface = true
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+
+            ByteCompanionStrip(
+                snapshot = remember(strictZen) {
+                    ByteEmotionEngine.resolveFocusMood(strictZen = strictZen, active = false)
+                },
+                compact = true,
+                darkSurface = true,
+                testTag = "focus_hub_byte_strip"
+            )
+
+            Spacer(Modifier.height(14.dp))
             Text(
                 text = "Focus Sprint",
                 style = MaterialTheme.typography.headlineLarge,
@@ -166,7 +181,7 @@ fun FocusHubScreen(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "No hearts lost. No noisy leaderboards. Just an AI-free flow engine keeping you right at your learning edge.",
+                text = "Zero hearts lost. Zero leaderboard noise. Pure invariant drilling at your learning edge.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = CloudMuted
             )
@@ -257,7 +272,7 @@ fun FocusHubScreen(
 
             Spacer(Modifier.height(8.dp))
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(10.dp),
                 color = FocusSurface,
                 border = BorderStroke(1.dp, FocusBorder),
                 modifier = Modifier.fillMaxWidth()
@@ -287,11 +302,11 @@ fun FocusHubScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = FocusTeal.copy(alpha = 0.1f),
-                border = BorderStroke(1.dp, FocusTeal.copy(alpha = 0.3f)),
+                shape = RoundedCornerShape(10.dp),
+                color = FocusSurface,
+                border = BorderStroke(1.dp, FocusBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -302,20 +317,20 @@ fun FocusHubScreen(
                         imageVector = Icons.Default.Psychology,
                         contentDescription = "Attention science insight",
                         tint = FocusTeal,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
                             text = scienceTip.title,
                             style = MaterialTheme.typography.titleSmall,
-                            color = FocusTeal
+                            color = CloudText
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = scienceTip.body,
                             style = MaterialTheme.typography.bodySmall,
-                            color = CloudText.copy(alpha = 0.85f)
+                            color = CloudMuted
                         )
                     }
                 }
@@ -323,7 +338,7 @@ fun FocusHubScreen(
 
             Spacer(Modifier.height(18.dp))
             Tactile3DButton(
-                text = "ENTER ${selectedMinutes}-MIN FOCUS SPRINT",
+                text = "BEGIN ${selectedMinutes}M DEEP SPRINT",
                 onClick = { onStartSprint(selectedMinutes, selectedScope, strictZen) },
                 containerColor = FocusTeal,
                 shadowColor = FocusTealShadow,
@@ -412,13 +427,11 @@ fun ActiveFocusSprintScreen(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_mascot_focus_1796825070774),
-                    contentDescription = "Focus sprint complete",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(180.dp)
-                        .clip(RoundedCornerShape(28.dp))
+                BytePortraitCard(
+                    mood = ByteMood.CALM_ZEN,
+                    contentDescription = "Byte calm after focus sprint completion",
+                    height = 172.dp,
+                    darkSurface = true
                 )
                 Spacer(Modifier.height(18.dp))
                 Text(
@@ -537,7 +550,11 @@ fun ActiveFocusSprintScreen(
                     }
                 }
 
-                Spacer(Modifier.width(40.dp))
+                ByteMascotCanvas(
+                    mood = ByteMood.CALM_ZEN,
+                    size = 44.dp,
+                    modifier = Modifier.testTag("focus_active_byte_canvas")
+                )
             }
 
             Column(

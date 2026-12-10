@@ -35,6 +35,7 @@ jobs:
         id: signing
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
@@ -43,9 +44,29 @@ jobs:
             echo "mode=release" >> "$GITHUB_OUTPUT"
             echo "Using release signing keystore."
           else
-            if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-              base64 --decode debug.keystore.base64 > debug.keystore
+            if [ ! -f debug.keystore ]; then
+              if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+                echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+                echo "Decoded debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
+              elif [ -f debug.keystore.base64 ]; then
+                base64 --decode debug.keystore.base64 > debug.keystore
+                echo "Decoded debug.keystore from debug.keystore.base64."
+              else
+                keytool -genkeypair \
+                  -noprompt \
+                  -keystore debug.keystore \
+                  -storepass android \
+                  -alias androiddebugkey \
+                  -keypass android \
+                  -keyalg RSA \
+                  -keysize 2048 \
+                  -validity 10000 \
+                  -dname "CN=Android Debug,O=Android,C=US"
+                echo "Generated ephemeral debug.keystore for CI debug signing."
+              fi
             fi
+
+            test -s debug.keystore
             echo "mode=debug" >> "$GITHUB_OUTPUT"
             echo "Release signing secrets not configured; falling back to installable debug APK."
           fi
