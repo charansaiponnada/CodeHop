@@ -66,16 +66,16 @@ CodeHop is a 100% AI-free, offline-friendly Android application built with Kotli
 
 ## Automated GitHub Releases (CI/CD)
 
-Every push to `main` (or manual trigger via **Actions -> Build & Publish Android Release**) automatically:
+Every push to `main` (or manual trigger via **Actions -> Build & Publish Production Android Release**) automatically:
 1. Checks out the repository and sets up JDK 21 + Gradle caching.
-2. Builds the Android APK (`app-debug.apk` by default, or a signed `app-release.apk` if optional release signing secrets are configured).
-3. Creates a versioned **GitHub Release** (`v1.0.<run_number>-<commit_sha>`) with auto-generated release notes and attaches the installable `.apk` directly to the release assets.
+2. Builds the **production Release APK** (`./gradlew assembleRelease` -> `app-release.apk`), signed with your configured upload keystore secrets (or an ephemeral CI upload key if secrets aren't set yet).
+3. Creates a versioned **GitHub Release** (`v1.0.<run_number>-<commit_sha>`) with auto-generated release notes and attaches `CodeHop-<tag>-release.apk` directly to the release assets.
 
-### Optional Signed Release APK Secrets
-Out of the box, the workflow builds and publishes an installable APK with zero configuration. To publish a production-signed **Release APK** instead, add these three secrets in **Settings -> Secrets and variables -> Actions**:
+### Production Upload Keystore Secrets
+To sign every production release with your own consistent upload key (required for in-place updates and Play Console uploads), add these three secrets in **Settings -> Secrets and variables -> Actions**:
 
 | Secret Name | Description |
 | :--- | :--- |
-| `RELEASE_KEYSTORE_BASE64` | Base64-encoded contents of your upload `.jks` keystore (`base64 -w 0 my-upload-key.jks`) |
+| `RELEASE_KEYSTORE_BASE64` | Base64-encoded contents of your upload `.jks` keystore (`base64 -w 0 my-upload-key.jks`) with alias `upload` |
 | `STORE_PASSWORD` | Keystore password |
 | `KEY_PASSWORD` | Key password for the `upload` alias |

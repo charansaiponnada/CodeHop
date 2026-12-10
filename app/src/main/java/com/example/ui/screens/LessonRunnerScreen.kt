@@ -64,9 +64,11 @@ import com.example.audio.ArcadeSoundEngine
 import com.example.audio.SoundCue
 import com.example.domain.ByteEmotionEngine
 import com.example.domain.ByteMood
+import com.example.domain.ByteWorkshopEngine
 import com.example.domain.Exercise
 import com.example.domain.LessonNode
 import com.example.domain.PrinciplePillar
+import com.example.ui.components.ByteActionFigureCanvas
 import com.example.ui.components.ByteCompanionStrip
 import com.example.ui.components.BytePortraitCard
 import com.example.ui.components.Tactile3DButton
@@ -99,6 +101,7 @@ fun LessonRunnerScreen(
     exercises: List<Exercise>,
     mode: LessonMode,
     startingHearts: Long,
+    currentBuildSteps: Int = 0,
     onExit: () -> Unit,
     onCompleted: (
         earnedXp: Long,
@@ -217,6 +220,7 @@ fun LessonRunnerScreen(
             accuracy = accuracy,
             refilledHearts = mode == LessonMode.HEART_RESCUE,
             isBossVictory = isBoss,
+            currentBuildSteps = currentBuildSteps,
             onDone = {
                 onCompleted(
                     earnedXp,
@@ -615,8 +619,17 @@ private fun LessonVictoryView(
     accuracy: Int,
     refilledHearts: Boolean,
     isBossVictory: Boolean = false,
+    currentBuildSteps: Int = 0,
     onDone: () -> Unit
 ) {
+    val buildDelta = if (isBossVictory) 2 else 1
+    val beforeWorkshop = remember(currentBuildSteps) { ByteWorkshopEngine.resolveForSteps(currentBuildSteps) }
+    val afterWorkshop = remember(currentBuildSteps, buildDelta) {
+        ByteWorkshopEngine.resolveForSteps(currentBuildSteps + buildDelta)
+    }
+    val leveledUpTier = afterWorkshop.activeTier.tierIndex > beforeWorkshop.activeTier.tierIndex
+    var victoryTap by remember { mutableIntStateOf(0) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -635,20 +648,61 @@ private fun LessonVictoryView(
         ) {
             Spacer(Modifier.height(12.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BytePortraitCard(
-                    mood = ByteMood.PROUD,
-                    contentDescription = "Byte celebrating with a golden trophy",
-                    height = 180.dp
-                )
-                Spacer(Modifier.height(20.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        1.5.dp,
+                        if (leveledUpTier) AmberGold else MaterialTheme.colorScheme.outline
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(176.dp)
+                        .testTag("victory_byte_action_figure")
+                        .clickable {
+                            victoryTap += 1
+                            ArcadeSoundEngine.play(SoundCue.TAP)
+                        }
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        ByteActionFigureCanvas(
+                            mood = ByteMood.PROUD,
+                            tier = afterWorkshop.activeTier,
+                            visualStage = afterWorkshop.visualStage,
+                            celebrationBoost = true,
+                            actionTrigger = victoryTap
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = if (leveledUpTier) AmberGold else EmeraldPrimary,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                        ) {
+                            Text(
+                                text = if (leveledUpTier) {
+                                    "NEW TIER · ${afterWorkshop.activeTier.code}"
+                                } else {
+                                    "+$buildDelta WORKBENCH PART"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PureWhite,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
                 Text(
                     text = when {
+                        leveledUpTier -> "Built ${afterWorkshop.activeTier.inventionName}!"
                         isBossVictory -> "Boss Crown Won!"
                         refilledHearts -> "Hearts Refilled!"
                         else -> "Lesson Complete!"
                     },
                     style = MaterialTheme.typography.displayLarge,
-                    color = AmberGold
+                    color = AmberGold,
+                    textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -658,13 +712,17 @@ private fun LessonVictoryView(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "SM-2 spaced repetition updated — your forgetting curve just flattened.",
+                    text = if (leveledUpTier) {
+                        "Byte upgraded to ${afterWorkshop.activeTier.code} (${afterWorkshop.activeTier.figureGear}) — ${afterWorkshop.activeTier.tagline}."
+                    } else {
+                        "Byte added +$buildDelta part to ${afterWorkshop.activeTier.code} ${afterWorkshop.activeTier.inventionName} (${afterWorkshop.progressBadge})."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(22.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()

@@ -1,4 +1,4 @@
-name: Build & Publish Android Release
+name: Build & Publish Production Android Release
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-and-release:
-    name: Build APK & Publish GitHub Release
+    name: Build Production APK & Publish GitHub Release
     runs-on: ubuntu-latest
 
     steps:
@@ -39,78 +39,60 @@ jobs:
             echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
             echo "Decoded app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
           elif [ ! -f app/google-services.json ]; then
-            echo "app/google-services.json not present; building offline-ready APK."
+            echo "app/google-services.json not present; building offline-ready production APK."
           fi
 
-      - name: Prepare signing keystore
+      - name: Prepare production release signing keystore
         id: signing
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          KEYSTORE_FILE="${{ github.workspace }}/my-upload-key.jks"
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
-            echo "mode=release" >> "$GITHUB_OUTPUT"
-            echo "Using release signing keystore."
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=${STORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${KEY_PASSWORD}" >> "$GITHUB_ENV"
+            echo "signing_source=secret" >> "$GITHUB_OUTPUT"
+            echo "Using configured production upload keystore from GitHub Secrets."
           else
-            if [ ! -f debug.keystore ]; then
-              if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-                echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
-                echo "Decoded debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
-              elif [ -f debug.keystore.base64 ]; then
-                base64 --decode debug.keystore.base64 > debug.keystore
-                echo "Decoded debug.keystore from debug.keystore.base64."
-              else
-                keytool -genkeypair \
-                  -noprompt \
-                  -keystore debug.keystore \
-                  -storepass android \
-                  -alias androiddebugkey \
-                  -keypass android \
-                  -keyalg RSA \
-                  -keysize 2048 \
-                  -validity 10000 \
-                  -dname "CN=Android Debug,O=Android,C=US"
-                echo "Generated ephemeral debug.keystore for CI debug signing."
-              fi
-            fi
-
-            test -s debug.keystore
-            echo "mode=debug" >> "$GITHUB_OUTPUT"
-            echo "Release signing secrets not configured; falling back to installable debug APK."
+            CI_PASS="codehop-ci-release-key"
+            rm -f "$KEYSTORE_FILE"
+            keytool -genkeypair \
+              -noprompt \
+              -keystore "$KEYSTORE_FILE" \
+              -storepass "$CI_PASS" \
+              -alias upload \
+              -keypass "$CI_PASS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=CodeHop Release,O=CodeHop,C=US"
+            echo "KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=${CI_PASS}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${CI_PASS}" >> "$GITHUB_ENV"
+            echo "signing_source=ephemeral" >> "$GITHUB_OUTPUT"
+            echo "::warning::RELEASE_KEYSTORE_BASE64 not set; generated ephemeral upload keystore for production APK signing."
           fi
+          test -s "$KEYSTORE_FILE"
 
-      - name: Build Release APK
-        if: steps.signing.outputs.mode == 'release'
-        env:
-          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Build Production Release APK
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Build Debug APK
-        if: steps.signing.outputs.mode == 'debug'
-        run: ./gradlew assembleDebug --no-daemon
-
-      - name: Prepare release metadata and APK filename
+      - name: Prepare release metadata and production APK
         id: meta
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
           TAG="v1.0.${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
           mkdir -p release-artifacts
 
-          if [ "${{ steps.signing.outputs.mode }}" = "release" ]; then
-            SRC_APK="app/build/outputs/apk/release/app-release.apk"
-            DEST_APK="release-artifacts/CodeHop-${TAG}-release.apk"
-          else
-            SRC_APK="app/build/outputs/apk/debug/app-debug.apk"
-            DEST_APK="release-artifacts/CodeHop-${TAG}-debug.apk"
-          fi
+          SRC_APK="app/build/outputs/apk/release/app-release.apk"
+          DEST_APK="release-artifacts/CodeHop-${TAG}-release.apk"
 
           if [ ! -f "$SRC_APK" ]; then
-            echo "Expected APK not found at $SRC_APK"
+            echo "Expected production APK not found at $SRC_APK"
             exit 1
           fi
 
@@ -118,20 +100,20 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "apk_path=${DEST_APK}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK build artifact
+      - name: Upload Production APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: codehop-apk-${{ steps.meta.outputs.tag }}
+          name: codehop-production-apk-${{ steps.meta.outputs.tag }}
           path: ${{ steps.meta.outputs.apk_path }}
 
-      - name: Publish GitHub Release
+      - name: Publish Production GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: CodeHop ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
           draft: false
-          prerelease: ${{ steps.signing.outputs.mode == 'debug' }}
+          prerelease: false
           files: ${{ steps.meta.outputs.apk_path }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

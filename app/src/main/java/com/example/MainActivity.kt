@@ -332,6 +332,10 @@ private fun CodeHopSessionApp(
                         exercises = overlay.exercises,
                         mode = overlay.mode,
                         startingHearts = data.profile.hearts,
+                        currentBuildSteps = com.example.domain.ByteWorkshopEngine.computeTotalBuildSteps(
+                            data.profile,
+                            habitState
+                        ),
                         onExit = { activeOverlay = ActiveOverlay.None },
                         onCompleted = { xp, gems, acc, heartsLeft, refill, outcomes ->
                             vm.completeLessonSession(

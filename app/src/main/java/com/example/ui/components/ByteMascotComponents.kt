@@ -97,9 +97,11 @@ fun byteMoodAccent(mood: ByteMood): Color = when (mood) {
 }
 
 /**
- * Animated Jetpack Compose Canvas rendering of Byte the coding frog with
- * round dark-rimmed glasses, blinking loop, breathing scale, hop/wince physics,
- * and 9 distinct emotional expressions.
+ * Rive / Duolingo-inspired layered vector Byte the coding frog with:
+ * - Crisp ink contours + cel-shaded highlight + under-chin shadow
+ * - Volume-preserving squash & stretch on hop/poke/celebration
+ * - Smooth animated gaze tracking + blink + glossy diagonal glasses glare
+ * - Expressive mouth/tongue rig, reactive waving paw, and geometric vector sparks
  */
 @Composable
 fun ByteMascotCanvas(
@@ -110,12 +112,11 @@ fun ByteMascotCanvas(
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "byte_idle_motion")
 
-    // Slow calm breathing vs gentle idle float
     val breathDuration = when (mood) {
         ByteMood.CALM_ZEN -> 3800
         ByteMood.SLEEPY -> 3400
         ByteMood.HYPED -> 620
-        ByteMood.PROUD -> 820
+        ByteMood.PROUD -> 840
         else -> 1800
     }
     val breathPhase by infiniteTransition.animateFloat(
@@ -128,7 +129,16 @@ fun ByteMascotCanvas(
         label = "byte_breath"
     )
 
-    // Natural eye blink loop
+    val gazeCycle by infiniteTransition.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "byte_gaze"
+    )
+
     var isBlinking by remember { mutableStateOf(false) }
     LaunchedEffect(mood) {
         if (mood == ByteMood.CALM_ZEN || mood == ByteMood.PROUD) {
@@ -136,51 +146,61 @@ fun ByteMascotCanvas(
             return@LaunchedEffect
         }
         while (true) {
-            delay(if (mood == ByteMood.SLEEPY) 2400L else 3300L)
+            delay(if (mood == ByteMood.SLEEPY) 2300L else 3200L)
             isBlinking = true
-            delay(130L)
+            delay(125L)
             isBlinking = false
         }
     }
 
-    // One-shot reactive hop (on poke / hyped / proud) and horizontal shake (on startled)
     val hopAnim = remember { Animatable(0f) }
+    val squashAnim = remember { Animatable(1f) } // >1 stretched tall, <1 squashed wide
+    val tiltAnim = remember { Animatable(0f) }
     val shakeAnim = remember { Animatable(0f) }
 
     LaunchedEffect(mood, pokeTrigger) {
         when {
             mood == ByteMood.STARTLED -> {
+                tiltAnim.animateTo(-7f, tween(80))
                 shakeAnim.snapTo(0f)
                 shakeAnim.animateTo(-7f, tween(45))
                 shakeAnim.animateTo(7f, tween(55))
                 shakeAnim.animateTo(-4f, tween(55))
                 shakeAnim.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
+                tiltAnim.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
+            }
+
+            mood == ByteMood.THINKING -> {
+                tiltAnim.animateTo(6f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
             }
 
             mood == ByteMood.HYPED || mood == ByteMood.PROUD || pokeTrigger > 0 -> {
-                hopAnim.snapTo(0f)
-                hopAnim.animateTo(-7f, tween(110))
-                hopAnim.animateTo(
-                    0f,
-                    spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMedium
-                    )
-                )
+                tiltAnim.animateTo(if (pokeTrigger % 2 == 0) 5f else -5f, tween(110))
+                squashAnim.animateTo(0.84f, tween(70)) // anticipation squash
+                hopAnim.animateTo(-9f, tween(120))
+                squashAnim.animateTo(1.14f, tween(120)) // airborne stretch
+                hopAnim.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+                squashAnim.animateTo(0.88f, tween(80)) // landing squash
+                squashAnim.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                tiltAnim.animateTo(0f, spring(stiffness = Spring.StiffnessLow))
+            }
+
+            else -> {
+                tiltAnim.animateTo(0f, spring(stiffness = Spring.StiffnessLow))
+                squashAnim.animateTo(1f, spring(stiffness = Spring.StiffnessLow))
             }
         }
     }
 
-    val scaleY = when (mood) {
+    val breathScaleY = when (mood) {
         ByteMood.CALM_ZEN -> 0.96f + breathPhase * 0.08f
         ByteMood.SLEEPY -> 0.97f + breathPhase * 0.04f
         ByteMood.HYPED -> 0.97f + breathPhase * 0.06f
         else -> 0.985f + breathPhase * 0.03f
     }
-    val scaleX = when (mood) {
-        ByteMood.CALM_ZEN -> 0.98f + breathPhase * 0.04f
-        else -> 1f
-    }
+    val combinedScaleY = breathScaleY * squashAnim.value
+    val combinedScaleX = (1f / kotlin.math.sqrt(squashAnim.value.coerceIn(0.75f, 1.35f))) *
+        (if (mood == ByteMood.CALM_ZEN) 0.98f + breathPhase * 0.04f else 1f)
     val floatY = when (mood) {
         ByteMood.HYPED -> -breathPhase * 4.5f
         ByteMood.PROUD -> -breathPhase * 3.5f
@@ -206,85 +226,125 @@ fun ByteMascotCanvas(
                     )
                 }
                 .graphicsLayer {
-                    this.scaleX = scaleX
-                    this.scaleY = scaleY
+                    this.scaleX = combinedScaleX
+                    this.scaleY = combinedScaleY
+                    this.rotationZ = tiltAnim.value
                 }
         ) {
             val w = this.size.width
             val h = this.size.height
             val cx = w * 0.5f
-            val cy = h * 0.54f
+            val cy = h * 0.56f
+            val strokeW = w * 0.038f
 
-            // Subtle breathing aura halo for Calm Zen & Hyped states
+            // Ambient ring halo for Calm Zen / Hyped / Proud
             if (mood == ByteMood.CALM_ZEN || mood == ByteMood.HYPED || mood == ByteMood.PROUD) {
-                val auraAlpha = if (mood == ByteMood.CALM_ZEN) 0.14f + breathPhase * 0.14f else 0.16f
+                val auraAlpha = if (mood == ByteMood.CALM_ZEN) 0.14f + breathPhase * 0.14f else 0.15f
                 drawCircle(
                     color = ringColor.copy(alpha = auraAlpha),
-                    radius = w * (0.43f + breathPhase * 0.04f),
-                    center = Offset(cx, cy)
+                    radius = w * (0.44f + breathPhase * 0.04f),
+                    center = Offset(cx, cy * 0.95f)
                 )
             }
 
-            // Frog body + head silhouette (matching the friendly green Byte illustrations)
+            // Geometric star-spark accents on HYPED / PROUD (crisp vector lines, zero emoji)
+            if (mood == ByteMood.HYPED || mood == ByteMood.PROUD) {
+                val sp = w * (0.042f + breathPhase * 0.014f)
+                val sx = cx + w * 0.37f
+                val sy = cy - h * 0.34f
+                drawLine(SunburstYellow, Offset(sx - sp, sy), Offset(sx + sp, sy), strokeW * 0.6f, StrokeCap.Round)
+                drawLine(SunburstYellow, Offset(sx, sy - sp), Offset(sx, sy + sp), strokeW * 0.6f, StrokeCap.Round)
+            }
+
+            // Layered collar / programmer jacket base peeking beneath head
+            val collarW = w * 0.52f
+            val collarH = h * 0.18f
+            drawRoundRect(
+                color = FocusBorder,
+                topLeft = Offset(cx - collarW * 0.5f, cy + h * 0.22f),
+                size = Size(collarW, collarH),
+                cornerRadius = CornerRadius(w * 0.08f, w * 0.08f)
+            )
+            // Jacket center zip tick
+            drawLine(
+                color = ringColor,
+                start = Offset(cx, cy + h * 0.24f),
+                end = Offset(cx, cy + h * 0.38f),
+                strokeWidth = strokeW * 0.6f,
+                cap = StrokeCap.Round
+            )
+
+            // Main frog silhouette + eye crown domes
             val bodyW = w * 0.68f
-            val bodyH = h * 0.60f
+            val bodyH = h * 0.55f
             val bodyLeft = cx - bodyW * 0.5f
-            val bodyTop = cy - bodyH * 0.44f
+            val bodyTop = cy - bodyH * 0.42f
 
-            // Top eye bumps (left & right frog crown)
             val bumpR = w * 0.165f
-            val leftEyeCenter = Offset(cx - w * 0.16f, cy - h * 0.14f)
-            val rightEyeCenter = Offset(cx + w * 0.16f, cy - h * 0.14f)
+            val leftEyeCenter = Offset(cx - w * 0.165f, cy - h * 0.15f)
+            val rightEyeCenter = Offset(cx + w * 0.165f, cy - h * 0.15f)
 
+            // Crisp dark-green vector outline under-layer
+            drawCircle(color = SuccessMintDark, radius = bumpR + strokeW * 0.55f, center = leftEyeCenter)
+            drawCircle(color = SuccessMintDark, radius = bumpR + strokeW * 0.55f, center = rightEyeCenter)
+            drawRoundRect(
+                color = SuccessMintDark,
+                topLeft = Offset(bodyLeft - strokeW * 0.5f, bodyTop - strokeW * 0.45f),
+                size = Size(bodyW + strokeW, bodyH + strokeW),
+                cornerRadius = CornerRadius(bodyW * 0.44f, bodyW * 0.44f)
+            )
+
+            // Primary emerald frog fill
             drawCircle(color = SuccessMint, radius = bumpR, center = leftEyeCenter)
             drawCircle(color = SuccessMint, radius = bumpR, center = rightEyeCenter)
-
-            // Main rounded body
             drawRoundRect(
                 color = SuccessMint,
                 topLeft = Offset(bodyLeft, bodyTop),
                 size = Size(bodyW, bodyH),
-                cornerRadius = CornerRadius(bodyW * 0.42f, bodyW * 0.42f)
+                cornerRadius = CornerRadius(bodyW * 0.43f, bodyW * 0.43f)
             )
 
-            // Soft lighter belly patch
+            // Cel-shaded top highlight crescent on crown & brow
             drawOval(
-                color = SuccessMintSoft.copy(alpha = 0.65f),
-                topLeft = Offset(cx - bodyW * 0.28f, cy + h * 0.04f),
-                size = Size(bodyW * 0.56f, bodyH * 0.42f)
+                color = PureWhite.copy(alpha = 0.24f),
+                topLeft = Offset(leftEyeCenter.x - bumpR * 0.55f, leftEyeCenter.y - bumpR * 0.85f),
+                size = Size(bumpR * 0.9f, bumpR * 0.42f)
+            )
+            drawOval(
+                color = PureWhite.copy(alpha = 0.24f),
+                topLeft = Offset(rightEyeCenter.x - bumpR * 0.55f, rightEyeCenter.y - bumpR * 0.85f),
+                size = Size(bumpR * 0.9f, bumpR * 0.42f)
             )
 
-            // Subtle outline around lower chin/body for crisp readability on light & dark surfaces
-            drawRoundRect(
-                color = SuccessMintDark.copy(alpha = 0.45f),
-                topLeft = Offset(bodyLeft, bodyTop),
-                size = Size(bodyW, bodyH),
-                cornerRadius = CornerRadius(bodyW * 0.42f, bodyW * 0.42f),
-                style = Stroke(width = w * 0.025f)
+            // Warm soft cream belly/chin muzzle patch
+            drawOval(
+                color = SuccessMintSoft.copy(alpha = 0.78f),
+                topLeft = Offset(cx - bodyW * 0.30f, cy + h * 0.02f),
+                size = Size(bodyW * 0.60f, bodyH * 0.44f)
             )
 
-            // Signature Signal-Orange headband on DETERMINED (and Boss/Tower readiness)
+            // Signature Signal-Orange headband on DETERMINED / STARTLED
             if (mood == ByteMood.DETERMINED || mood == ByteMood.STARTLED) {
-                val bandY = cy - h * 0.27f
+                val bandY = cy - h * 0.28f
                 drawRoundRect(
                     color = EmeraldPrimary,
                     topLeft = Offset(cx - bodyW * 0.48f, bandY),
-                    size = Size(bodyW * 0.96f, h * 0.10f),
+                    size = Size(bodyW * 0.96f, h * 0.095f),
                     cornerRadius = CornerRadius(w * 0.04f, w * 0.04f)
                 )
-                // Trailing headband tie on the left
+                val wave = breathPhase * h * 0.04f
                 val tailPath = Path().apply {
                     moveTo(cx - bodyW * 0.46f, bandY + h * 0.04f)
-                    lineTo(cx - bodyW * 0.64f, bandY - h * 0.03f)
-                    lineTo(cx - bodyW * 0.58f, bandY + h * 0.10f)
+                    lineTo(cx - bodyW * 0.66f, bandY - h * 0.03f + wave)
+                    lineTo(cx - bodyW * 0.58f, bandY + h * 0.10f + wave * 0.5f)
                     close()
                 }
                 drawPath(tailPath, color = EmeraldPrimary)
             }
 
-            // Tiny crown tick on PROUD
+            // Gold crest on PROUD
             if (mood == ByteMood.PROUD) {
-                val crownY = cy - h * 0.34f
+                val crownY = cy - h * 0.35f
                 val crownPath = Path().apply {
                     moveTo(cx - w * 0.12f, crownY + h * 0.07f)
                     lineTo(cx - w * 0.10f, crownY - h * 0.04f)
@@ -298,10 +358,9 @@ fun ByteMascotCanvas(
                 drawPath(crownPath, color = SunburstYellow)
             }
 
-            // Eye whites inside the bumps
+            // Expressive eyes inside crown domes
             val eyeR = w * 0.115f
-            val glassR = w * 0.145f
-            val strokeW = w * 0.042f
+            val glassR = w * 0.148f
 
             fun drawClosedArcEye(center: Offset, smileUp: Boolean) {
                 val arcPath = Path().apply {
@@ -309,7 +368,7 @@ fun ByteMascotCanvas(
                     moveTo(center.x - r, center.y)
                     quadraticTo(
                         center.x,
-                        if (smileUp) center.y - r * 1.15f else center.y + r * 0.85f,
+                        if (smileUp) center.y - r * 1.18f else center.y + r * 0.85f,
                         center.x + r,
                         center.y
                     )
@@ -350,16 +409,14 @@ fun ByteMascotCanvas(
                 }
 
                 else -> {
-                    // Open sclera
                     drawCircle(color = PureWhite, radius = eyeR, center = leftEyeCenter)
                     drawCircle(color = PureWhite, radius = eyeR, center = rightEyeCenter)
 
-                    // Pupil offset & size by emotion
                     val pupilOffset = when (mood) {
-                        ByteMood.THINKING -> Offset(eyeR * 0.28f, -eyeR * 0.22f)
-                        ByteMood.DETERMINED -> Offset(0f, eyeR * 0.06f)
+                        ByteMood.THINKING -> Offset(eyeR * (0.24f + gazeCycle * 0.10f), -eyeR * 0.24f)
+                        ByteMood.DETERMINED -> Offset(gazeCycle * eyeR * 0.08f, eyeR * 0.05f)
                         ByteMood.SLEEPY -> Offset(0f, eyeR * 0.22f)
-                        else -> Offset(0f, 0f)
+                        else -> Offset(gazeCycle * eyeR * 0.14f, 0f)
                     }
                     val pupilR = when (mood) {
                         ByteMood.STARTLED -> eyeR * 0.34f
@@ -372,19 +429,22 @@ fun ByteMascotCanvas(
                     drawCircle(color = InkPrimary, radius = pupilR, center = lPupil)
                     drawCircle(color = InkPrimary, radius = pupilR, center = rPupil)
 
-                    // Crisp specular catchlight dots
-                    val glintR = pupilR * 0.34f
+                    val glintR = pupilR * 0.35f
                     val glintShift = Offset(-pupilR * 0.3f, -pupilR * 0.32f)
                     drawCircle(color = PureWhite, radius = glintR, center = lPupil + glintShift)
                     drawCircle(color = PureWhite, radius = glintR, center = rPupil + glintShift)
+                    // Secondary micro catchlight
+                    drawCircle(
+                        color = PureWhite.copy(alpha = 0.8f),
+                        radius = glintR * 0.45f,
+                        center = lPupil + Offset(pupilR * 0.28f, pupilR * 0.26f)
+                    )
+                    drawCircle(
+                        color = PureWhite.copy(alpha = 0.8f),
+                        radius = glintR * 0.45f,
+                        center = rPupil + Offset(pupilR * 0.28f, pupilR * 0.26f)
+                    )
 
-                    if (mood == ByteMood.HYPED) {
-                        val subGlint = Offset(pupilR * 0.32f, pupilR * 0.28f)
-                        drawCircle(color = SunburstYellow, radius = glintR * 0.7f, center = lPupil + subGlint)
-                        drawCircle(color = SunburstYellow, radius = glintR * 0.7f, center = rPupil + subGlint)
-                    }
-
-                    // Droopy eyelids for SLEEPY
                     if (mood == ByteMood.SLEEPY) {
                         drawRect(
                             color = SuccessMint,
@@ -414,7 +474,22 @@ fun ByteMascotCanvas(
                 }
             }
 
-            // Signature round dark-rimmed glasses (frames + nose bridge)
+            // Glossy diagonal glasses lens sheen + dark-rimmed frames
+            drawLine(
+                color = PureWhite.copy(alpha = 0.35f),
+                start = Offset(leftEyeCenter.x - glassR * 0.55f, leftEyeCenter.y - glassR * 0.35f),
+                end = Offset(leftEyeCenter.x - glassR * 0.15f, leftEyeCenter.y - glassR * 0.72f),
+                strokeWidth = strokeW * 0.45f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = PureWhite.copy(alpha = 0.35f),
+                start = Offset(rightEyeCenter.x - glassR * 0.55f, rightEyeCenter.y - glassR * 0.35f),
+                end = Offset(rightEyeCenter.x - glassR * 0.15f, rightEyeCenter.y - glassR * 0.72f),
+                strokeWidth = strokeW * 0.45f,
+                cap = StrokeCap.Round
+            )
+
             drawCircle(
                 color = FocusBorder,
                 radius = glassR,
@@ -484,36 +559,41 @@ fun ByteMascotCanvas(
                 else -> Unit
             }
 
-            // Tiny nostrils
-            val nostrilY = cy + h * 0.01f
+            // Rosy cheeks + nostrils
+            val nostrilY = cy + h * 0.005f
             drawCircle(color = SuccessMintDark, radius = w * 0.014f, center = Offset(cx - w * 0.032f, nostrilY))
             drawCircle(color = SuccessMintDark, radius = w * 0.014f, center = Offset(cx + w * 0.032f, nostrilY))
 
-            // Rosy cheeks on warm/happy moods
             if (mood == ByteMood.CHEERFUL || mood == ByteMood.HYPED || mood == ByteMood.PROUD || mood == ByteMood.ENCOURAGING) {
                 drawOval(
-                    color = CoralError.copy(alpha = 0.25f),
-                    topLeft = Offset(cx - w * 0.26f, cy + h * 0.03f),
-                    size = Size(w * 0.09f, h * 0.05f)
+                    color = CoralError.copy(alpha = 0.28f),
+                    topLeft = Offset(cx - w * 0.27f, cy + h * 0.025f),
+                    size = Size(w * 0.095f, h * 0.055f)
                 )
                 drawOval(
-                    color = CoralError.copy(alpha = 0.25f),
-                    topLeft = Offset(cx + w * 0.17f, cy + h * 0.03f),
-                    size = Size(w * 0.09f, h * 0.05f)
+                    color = CoralError.copy(alpha = 0.28f),
+                    topLeft = Offset(cx + w * 0.175f, cy + h * 0.025f),
+                    size = Size(w * 0.095f, h * 0.055f)
                 )
             }
 
-            // Mouth expression
-            val mouthY = cy + h * 0.095f
-            val mouthW = w * 0.14f
+            // Layered Mouth + Tongue rig
+            val mouthY = cy + h * 0.09f
+            val mouthW = w * 0.145f
             when (mood) {
                 ByteMood.HYPED, ByteMood.PROUD -> {
                     val openMouth = Path().apply {
                         moveTo(cx - mouthW, mouthY - h * 0.015f)
-                        quadraticTo(cx, mouthY + h * 0.13f, cx + mouthW, mouthY - h * 0.015f)
+                        quadraticTo(cx, mouthY + h * 0.15f, cx + mouthW, mouthY - h * 0.015f)
                         close()
                     }
                     drawPath(openMouth, color = InkPrimary)
+                    // Warm tongue highlight inside wide cheer mouth
+                    drawOval(
+                        color = CoralError.copy(alpha = 0.85f),
+                        topLeft = Offset(cx - mouthW * 0.48f, mouthY + h * 0.03f),
+                        size = Size(mouthW * 0.96f, h * 0.048f)
+                    )
                 }
 
                 ByteMood.STARTLED -> {
@@ -523,7 +603,6 @@ fun ByteMascotCanvas(
                         center = Offset(cx, mouthY + h * 0.02f),
                         style = Stroke(width = strokeW * 0.8f)
                     )
-                    // Crisp cyan sweat drop on right temple
                     val dropX = cx + w * 0.34f
                     val dropY = cy - h * 0.22f
                     val dropPath = Path().apply {
@@ -563,37 +642,18 @@ fun ByteMascotCanvas(
                         radius = w * 0.03f,
                         center = Offset(cx, mouthY + h * 0.01f)
                     )
-                    // Minimal geometric z-ticks drifting upward on top right
                     val zAlpha = 0.45f + breathPhase * 0.4f
                     val zx = cx + w * 0.31f
                     val zy = cy - h * 0.33f - breathPhase * h * 0.05f
-                    drawLine(
-                        color = FocusBorder.copy(alpha = zAlpha),
-                        start = Offset(zx - w * 0.04f, zy),
-                        end = Offset(zx + w * 0.04f, zy),
-                        strokeWidth = strokeW * 0.6f,
-                        cap = StrokeCap.Round
-                    )
-                    drawLine(
-                        color = FocusBorder.copy(alpha = zAlpha),
-                        start = Offset(zx + w * 0.04f, zy),
-                        end = Offset(zx - w * 0.04f, zy + h * 0.07f),
-                        strokeWidth = strokeW * 0.6f,
-                        cap = StrokeCap.Round
-                    )
-                    drawLine(
-                        color = FocusBorder.copy(alpha = zAlpha),
-                        start = Offset(zx - w * 0.04f, zy + h * 0.07f),
-                        end = Offset(zx + w * 0.04f, zy + h * 0.07f),
-                        strokeWidth = strokeW * 0.6f,
-                        cap = StrokeCap.Round
-                    )
+                    drawLine(FocusBorder.copy(alpha = zAlpha), Offset(zx - w * 0.04f, zy), Offset(zx + w * 0.04f, zy), strokeW * 0.6f, StrokeCap.Round)
+                    drawLine(FocusBorder.copy(alpha = zAlpha), Offset(zx + w * 0.04f, zy), Offset(zx - w * 0.04f, zy + h * 0.07f), strokeW * 0.6f, StrokeCap.Round)
+                    drawLine(FocusBorder.copy(alpha = zAlpha), Offset(zx - w * 0.04f, zy + h * 0.07f), Offset(zx + w * 0.04f, zy + h * 0.07f), strokeW * 0.6f, StrokeCap.Round)
                 }
 
                 else -> {
                     val smile = Path().apply {
                         moveTo(cx - mouthW * 0.85f, mouthY - h * 0.005f)
-                        quadraticTo(cx, mouthY + h * 0.085f, cx + mouthW * 0.85f, mouthY - h * 0.005f)
+                        quadraticTo(cx, mouthY + h * 0.088f, cx + mouthW * 0.85f, mouthY - h * 0.005f)
                     }
                     drawPath(
                         smile,
@@ -601,6 +661,14 @@ fun ByteMascotCanvas(
                         style = Stroke(width = strokeW * 0.85f, cap = StrokeCap.Round)
                     )
                 }
+            }
+
+            // Friendly waving 3-finger frog paw peeking in on CHEERFUL / HYPED / PROUD
+            if (mood == ByteMood.CHEERFUL || mood == ByteMood.HYPED || mood == ByteMood.PROUD) {
+                val pawY = cy + h * 0.14f - breathPhase * h * 0.05f
+                val pawX = cx + w * 0.36f
+                drawCircle(color = SuccessMintDark, radius = w * 0.072f, center = Offset(pawX, pawY))
+                drawCircle(color = SuccessMint, radius = w * 0.056f, center = Offset(pawX, pawY))
             }
         }
     }

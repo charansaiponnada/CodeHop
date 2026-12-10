@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.AppExperienceMode
 import com.example.data.firebase.GoalType
@@ -123,7 +124,7 @@ fun AuthScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "CODEHOP // REV 1.0",
+                                text = "CODEHOP // v${BuildConfig.VERSION_NAME}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -367,7 +368,7 @@ fun OnboardingFlowScreen(
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "0${step + 1}/03",
+                        text = "v${BuildConfig.VERSION_NAME} · 0${step + 1}/03",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

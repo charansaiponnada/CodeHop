@@ -63,17 +63,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.AppExperienceMode
 import com.example.data.HabitState
 import com.example.data.LocalHabitStore
 import com.example.data.firebase.GoalType
 import com.example.domain.ByteEmotionEngine
+import com.example.domain.ByteWorkshopEngine
 import com.example.domain.CurriculumCatalog
 import com.example.domain.CurriculumUnit
 import com.example.domain.LessonNode
 import com.example.domain.TrackCategory
-import com.example.ui.components.ByteCompanionStrip
+import com.example.ui.components.ByteActionFigureWorkbenchCard
+import com.example.ui.components.ByteWorkshopCollectionSheet
 import com.example.ui.components.PathNodeState
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.components.TactileOptionCard
@@ -121,7 +124,11 @@ fun HomePathScreen(
     var showTrackSheet by remember { mutableStateOf(false) }
     var showHeartsSheet by remember { mutableStateOf(false) }
     var showLawsSheet by remember { mutableStateOf(false) }
+    var showWorkshopShelf by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf(data.activeTrack.category) }
+    val workshopState = remember(data.profile, habitState) {
+        ByteWorkshopEngine.resolve(data.profile, habitState)
+    }
 
     val track = data.activeTrack
     val completedSet = data.lessonProgress.keys
@@ -281,7 +288,9 @@ fun HomePathScreen(
                     CleanHomeHeroCard(
                         data = data,
                         habitState = habitState,
+                        workshopState = workshopState,
                         isFocusMode = isFocusMode,
+                        onOpenWorkshopShelf = { showWorkshopShelf = true },
                         onLaunchRecommendation = onLaunchRecommendation
                     )
                 }
@@ -407,18 +416,6 @@ fun HomePathScreen(
                                     .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (idx == 0 && unit.unitIndex == 0 && !isFocusMode) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.img_mascot_welcome_1796825070106),
-                                        contentDescription = "Byte mascot along the path",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .align(Alignment.CenterEnd)
-                                            .padding(end = 8.dp)
-                                            .size(72.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                    )
-                                }
                                 TactilePathNode(
                                     title = lesson.title,
                                     nodeState = nodeState,
@@ -520,7 +517,17 @@ fun HomePathScreen(
                     }
                 }
 
-                item { Spacer(Modifier.height(16.dp)) }
+                item(key = "home_version_footer") {
+                    Text(
+                        text = "CODEHOP v${BuildConfig.VERSION_NAME} // BUILD ${BuildConfig.VERSION_CODE}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, bottom = 14.dp)
+                            .testTag("home_version_label")
+                    )
+                }
             }
         }
     }
@@ -784,6 +791,13 @@ fun HomePathScreen(
             }
         }
     }
+
+    if (showWorkshopShelf) {
+        ByteWorkshopCollectionSheet(
+            workshop = workshopState,
+            onDismiss = { showWorkshopShelf = false }
+        )
+    }
 }
 
 private data class CsLawEntry(
@@ -882,7 +896,9 @@ private fun StatBadgePill(
 private fun CleanHomeHeroCard(
     data: CodeHopDashboardData,
     habitState: HabitState,
+    workshopState: com.example.domain.ByteWorkshopState,
     isFocusMode: Boolean,
+    onOpenWorkshopShelf: () -> Unit,
     onLaunchRecommendation: () -> Unit
 ) {
     val rank = remember(data.profile.xp, habitState.towerBestFloor) {
@@ -908,11 +924,13 @@ private fun CleanHomeHeroCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Live emotionally reactive Byte Companion Strip (tappable!)
-            ByteCompanionStrip(
-                snapshot = byteSnapshot,
-                compact = isFocusMode,
-                testTag = "home_byte_companion_strip"
+            // Live articulated Byte Action-Figure Workbench (tap to pose, inspect MK-I -> MK-VI shelf)
+            ByteActionFigureWorkbenchCard(
+                emotion = byteSnapshot,
+                workshop = workshopState,
+                calmMode = isFocusMode,
+                onOpenEvolutionShelf = onOpenWorkshopShelf,
+                testTag = "home_byte_action_figure_workbench"
             )
 
             Spacer(Modifier.height(12.dp))
@@ -989,11 +1007,22 @@ private fun CleanHomeHeroCard(
             }
 
             // Breathing primary task block
-            Text(
-                text = "NEXT SESSION · ~${rec.estimatedMinutes} MIN",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "NEXT SESSION · ~${rec.estimatedMinutes} MIN",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 text = rec.title,

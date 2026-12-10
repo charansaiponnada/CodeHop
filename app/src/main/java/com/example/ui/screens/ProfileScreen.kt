@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.data.AppExperienceMode
 import com.example.data.HabitState
 import com.example.data.MasteryBadge
@@ -63,10 +64,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import com.example.audio.ArcadeSoundEngine
 import com.example.audio.SoundCue
 import com.example.domain.ByteEmotionEngine
+import com.example.domain.ByteWorkshopEngine
 import com.example.domain.CurriculumCatalog
 import com.example.domain.PrinciplePillar
 import com.example.domain.Sm2CognitiveEngine
+import com.example.ui.components.ByteActionFigureWorkbenchCard
 import com.example.ui.components.ByteMascotCanvas
+import com.example.ui.components.ByteWorkshopCollectionSheet
 import com.example.ui.components.Tactile3DButton
 import com.example.ui.components.TactileOptionCard
 import com.example.ui.components.WorkspaceThemeMiniPreview
@@ -97,9 +101,13 @@ fun ProfileScreen(
 ) {
     val profile = data.profile
     var showPrefsEditor by remember { mutableStateOf(false) }
+    var showWorkshopShelf by remember { mutableStateOf(false) }
     var editGoal by remember(profile.goalType) { mutableStateOf(GoalType.fromRaw(profile.goalType)) }
     var editMinutes by remember(profile.dailyMinutes) { mutableLongStateOf(profile.dailyMinutes) }
     var editMode by remember(profile.preferredMode) { mutableStateOf(PreferredMode.fromRaw(profile.preferredMode)) }
+    val workshopState = remember(profile, habitState) {
+        ByteWorkshopEngine.resolve(profile, habitState)
+    }
 
     Box(
         modifier = Modifier
@@ -188,6 +196,21 @@ fun ProfileScreen(
                         }
                     }
                 }
+            }
+
+            // Byte Action-Figure Collector Showcase & Live Workbench
+            item {
+                val isFocusMode = habitState.experienceMode == AppExperienceMode.GOAL_FOCUS
+                val profileByteMood = remember(profile, habitState, isFocusMode) {
+                    ByteEmotionEngine.resolveProfileMood(profile, habitState, isFocusMode)
+                }
+                ByteActionFigureWorkbenchCard(
+                    emotion = profileByteMood,
+                    workshop = workshopState,
+                    calmMode = isFocusMode,
+                    onOpenEvolutionShelf = { showWorkshopShelf = true },
+                    testTag = "profile_byte_action_figure_workbench"
+                )
             }
 
             // Workspace Mode & Theme Selector (Goal Focus vs Full Arcade)
@@ -816,9 +839,23 @@ fun ProfileScreen(
                         color = CoralError
                     )
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "CODEHOP v${BuildConfig.VERSION_NAME} // BUILD ${BuildConfig.VERSION_CODE}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("profile_version_label")
+                )
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+
+    if (showWorkshopShelf) {
+        ByteWorkshopCollectionSheet(
+            workshop = workshopState,
+            onDismiss = { showWorkshopShelf = false }
+        )
     }
 }
 

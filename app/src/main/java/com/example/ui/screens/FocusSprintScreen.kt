@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
 import com.example.audio.ArcadeSoundEngine
 import com.example.audio.SoundCue
@@ -141,7 +142,7 @@ fun FocusHubScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "FOCUS // DEEP FLOW",
+                        text = "FOCUS // v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelSmall,
                         color = CloudMuted
                     )
